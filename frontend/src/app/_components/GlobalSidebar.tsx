@@ -24,6 +24,11 @@ function GlobalSidebar() {
               My reservations
             </Link>
           </li>
+          <li>
+            <Link className="underline" href="/admin" onClick={() => setIsSidebarOpen(false)}>
+              Admin Page
+            </Link>
+          </li>
         </ul>
       </nav>
     </Sidebar>

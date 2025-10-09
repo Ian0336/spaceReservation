@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import DaySelector from "./components/DaySelector";
-import HourSlots from "./components/HourSlots";
+import React, { useEffect, useState } from "react";
+import DaySelector from "./_components/DaySelector";
+import HourSlots from "./_components/HourSlots";
 
 function formatDateHeading(date: Date): string {
   return new Intl.DateTimeFormat(undefined, {
@@ -32,10 +32,11 @@ export default function Home() {
   useEffect(() => {
     setMounted(true);
   }, []);
+  if (!mounted) {
+    return <div>Loading...</div>;
+  }
 
-  const reservedHours = useMemo(() => (
-    mounted ? getMockReservedHours(selectedDate) : []
-  ), [mounted, selectedDate]);
+  const reservedHours = getMockReservedHours(selectedDate)
 
   const toggleHour = (hour: number) => {
     setSelectedHours((prev) =>
@@ -54,11 +55,11 @@ export default function Home() {
     <div className="flex flex-col bg-background text-foreground h-full">
       <header className="sticky top-0 z-10 backdrop-blur border-b border-border px-4 py-3 bg-background/90">
         <h1 className="text-base font-semibold">Space Reservation</h1>
-        <p className="text-sm opacity-70">{mounted ? formatDateHeading(selectedDate) : ""}</p>
+          <p className="text-sm opacity-70">{formatDateHeading(selectedDate)}</p>
       </header>
 
       <main className="flex-1">
-        {mounted ? (
+        
           <>
             <section className="pt-2">
               <DaySelector selectedDate={selectedDate} onSelect={onSelectDay} />
@@ -73,9 +74,7 @@ export default function Home() {
               />
             </section>
           </>
-        ) : (
-          <section className="p-4 text-sm opacity-60">Loading…</section>
-        )}
+        
       </main>
 
       

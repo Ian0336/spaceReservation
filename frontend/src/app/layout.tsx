@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import GlobalSidebar from "./components/GlobalSidebar";
+import GlobalSidebar from "./_components/GlobalSidebar";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

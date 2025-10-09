@@ -1,3 +1,4 @@
+import Link from "next/link";
 
 type Reservation = {
   id: string;
@@ -97,6 +98,12 @@ export default function ReservationsPage() {
           <p className="text-sm opacity-60">You have no reservations yet.</p>
         )}
       </main>
+
+      <footer className="sticky bottom-0 z-10 backdrop-blur border-t border-border px-4 py-3 bg-background/90">
+        <Link className="text-sm underline" href="/">
+          返回預約頁面
+        </Link>
+      </footer>
     </div>
   );
 }
