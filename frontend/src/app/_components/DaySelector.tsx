@@ -5,6 +5,7 @@ import React from "react";
 type DaySelectorProps = {
   selectedDate: Date;
   onSelect: (date: Date) => void;
+  days?: Date[];
 };
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -17,13 +18,15 @@ function startOfWeek(date: Date): Date {
   return d;
 }
 
-export default function DaySelector({ selectedDate, onSelect }: DaySelectorProps) {
+export default function DaySelector({ selectedDate, onSelect, days }: DaySelectorProps) {
   const weekStart = startOfWeek(selectedDate);
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const dt = new Date(weekStart);
-    dt.setDate(weekStart.getDate() + i);
-    return dt;
-  });
+  if (!days) {
+    days = Array.from({ length: 7 }, (_, i) => {
+      const dt = new Date(weekStart);
+      dt.setDate(weekStart.getDate() + i);
+      return dt;
+    });
+  }
 
   return (
     <div className="w-full overflow-x-auto no-scrollbar">
@@ -34,6 +37,8 @@ export default function DaySelector({ selectedDate, onSelect }: DaySelectorProps
           const active = isSelected
             ? "bg-primary text-primary-foreground border-primary"
             : "";
+          const weekdayIndex = (d.getDay() + 6) % 7;
+          const dayLabel = dayLabels[weekdayIndex] ?? dayLabels[idx % dayLabels.length];
           return (
             <button
               key={idx}
@@ -42,8 +47,10 @@ export default function DaySelector({ selectedDate, onSelect }: DaySelectorProps
               onClick={() => onSelect(d)}
             >
               <div className="flex items-center gap-2">
-                <span className="font-medium">{dayLabels[idx]}</span>
-                <span className="opacity-70">{d.getMonth() + 1}/{d.getDate()}</span>
+                <span className="font-medium">{dayLabel}</span>
+                <span className="opacity-70">
+                  {d.getMonth() + 1}/{d.getDate()}
+                </span>
               </div>
             </button>
           );
@@ -52,5 +59,4 @@ export default function DaySelector({ selectedDate, onSelect }: DaySelectorProps
     </div>
   );
 }
-
 

@@ -1,73 +1,64 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { reservationsAPI, type ReservationSummary } from "@/lib/api";
+import { formatDate, summarizeHours } from "@/lib/utils";
 
-type Reservation = {
-  id: string;
-  space: string;
-  date: string; // ISO yyyy-mm-dd
-  hours: number[];
-};
-
-const mockReservations: Reservation[] = [
-  {
-    id: "res-001",
-    space: "Main Hall",
-    date: "2024-05-21",
-    hours: [9, 10, 11],
-  },
-  {
-    id: "res-002",
-    space: "Meeting Room B",
-    date: "2024-05-24",
-    hours: [13, 14],
-  },
-  {
-    id: "res-003",
-    space: "Studio 3",
-    date: "2024-06-02",
-    hours: [18, 19, 20, 21],
-  },
-];
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(date);
-}
-
-function formatHour(hour: number): string {
-  return `${hour.toString().padStart(2, "0")}:00`;
-}
-
-function summarizeHours(hours: number[]): string {
-  const ranges: string[] = [];
-  const sorted = [...hours].sort((a, b) => a - b);
-
-  for (let i = 0; i < sorted.length; ) {
-    const start = sorted[i];
-    let end = start;
-
-    while (i + 1 < sorted.length && sorted[i + 1] === end + 1) {
-      i += 1;
-      end = sorted[i];
-    }
-
-    if (start === end) {
-      ranges.push(formatHour(start));
-    } else {
-      ranges.push(`${formatHour(start)} - ${formatHour(end + 1)}`);
-    }
-    i += 1;
-  }
-
-  return ranges.join(", ");
-}
+// Default user ID for demo (in production, use authenticated user)
+const DEFAULT_USER_ID = 1;
 
 export default function ReservationsPage() {
-  const reservations = mockReservations;
+  const [reservations, setReservations] = useState<ReservationSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadReservations();
+  }, []);
+
+  const loadReservations = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const data = await reservationsAPI.list({ user_id: DEFAULT_USER_ID });
+      setReservations(data);
+    } catch (err: unknown) {
+      setError((err as Error).message || 'Failed to load reservations');
+      console.error('Failed to load reservations:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelReservation = async (reservationRef: string) => {
+    if (!confirm('確定要取消這個預約嗎？')) return;
+
+    try {
+      await reservationsAPI.delete(reservationRef);
+      // Reload reservations
+      await loadReservations();
+      alert('預約已取消');
+    } catch (err: unknown) {
+      alert(`取消失敗: ${(err as Error).message || 'Unknown error'}`);
+      console.error('Failed to cancel reservation:', err);
+    }
+  };
+
+  const formatDateSafe = (value?: string) => {
+    if (!value) {
+      return "日期未提供";
+    }
+    try {
+      return formatDate(value);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Unable to format date.";
+      console.warn(`Failed to format reservation date "${value}": ${message}`);
+      return value;
+    }
+  };
 
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
@@ -77,21 +68,42 @@ export default function ReservationsPage() {
       </header>
 
       <main className="flex-1 p-4 space-y-4">
-        {reservations.length > 0 ? (
+        {error && (
+          <div className="rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="text-center text-sm opacity-60 py-8">Loading reservations...</div>
+        ) : reservations.length > 0 ? (
           reservations.map((reservation) => (
             <article
-              key={reservation.id}
+              key={reservation.reservation_ref}
               className="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-4 space-y-2"
             >
               <header className="flex justify-between items-center">
-                <h2 className="text-sm font-semibold">{reservation.space}</h2>
-                <span className="text-xs opacity-70">#{reservation.id}</span>
+                <h2 className="text-sm font-semibold">{reservation.space_name}</h2>
+                <span className="text-xs opacity-70">#{reservation.reservation_ref}</span>
               </header>
-              <p className="text-sm">{formatDate(reservation.date)}</p>
+              <p className="text-sm">{formatDateSafe(reservation.date_ymd)}</p>
               <p className="text-sm">
                 <span className="font-medium">Hours:</span>{" "}
                 {summarizeHours(reservation.hours)}
               </p>
+              {reservation.notes && (
+                <p className="text-sm">
+                  <span className="font-medium">Notes:</span> {reservation.notes}
+                </p>
+              )}
+              <div className="flex gap-2 pt-2">
+                <button
+                  onClick={() => handleCancelReservation(reservation.reservation_ref)}
+                  className="px-3 py-1.5 text-xs rounded border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                >
+                  Cancel Reservation
+                </button>
+              </div>
             </article>
           ))
         ) : (

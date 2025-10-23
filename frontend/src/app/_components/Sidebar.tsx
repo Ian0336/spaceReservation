@@ -37,7 +37,7 @@ export default function Sidebar({
 
       <aside
         aria-hidden={!open}
-        className={`fixed right-0 top-0 h-full w-72 max-w-[80%] z-40 bg-card text-foreground border-l border-border shadow-xl transform transition-all duration-300 ${
+        className={`fixed right-0 top-0 h-full w-72 max-w-[80%] flex flex-col justify-between md:justify-start z-40 bg-card text-foreground border-l border-border shadow-xl transform transition-all duration-300 ${
           open ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
         }`}
       >
