@@ -1,15 +1,17 @@
 import { FormEvent, useEffect, useState } from "react";
-import PortalModal from "./PortalModal";
+import { toast } from "react-toastify";
+import PortalModal from "../../_components/PortalModal";
 
 type AddDateModalProps = {
   open: boolean;
   existingDates: string[];
   defaultDate: string;
   onClose: () => void;
-  onSubmit: (date: string, blockedHours: number[]) => void;
+  onSubmit: (dates: string[], blockedHours: number[]) => void;
 };
 
 const hours = Array.from({ length: 24 }, (_, index) => index);
+const BLOCKED_HOURS_STORAGE_KEY = "adminBlockedHours";
 
 function formatHour(hour: number): string {
   return `${hour.toString().padStart(2, "0")}:00`;
@@ -22,17 +24,41 @@ export default function AddDateModal({
   onClose,
   onSubmit,
 }: AddDateModalProps) {
-  const [dateInput, setDateInput] = useState(defaultDate);
+  const [dateInputs, setDateInputs] = useState<string[]>([defaultDate]);
   const [blocked, setBlocked] = useState<number[]>([]);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
-      setDateInput(defaultDate);
+      setDateInputs([defaultDate]);
+      try {
+        const saved = window.localStorage.getItem(BLOCKED_HOURS_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as number[];
+          if (Array.isArray(parsed)) {
+            setBlocked(parsed);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("Failed to restore blocked hours from localStorage", err);
+      }
       setBlocked([]);
-      setError(null);
     }
   }, [defaultDate, open]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        BLOCKED_HOURS_STORAGE_KEY,
+        JSON.stringify(blocked),
+      );
+    } catch (err) {
+      console.warn("Failed to persist blocked hours", err);
+    }
+  }, [blocked, open]);
 
   const toggleHour = (hour: number) => {
     setBlocked((prev) =>
@@ -42,19 +68,48 @@ export default function AddDateModal({
     );
   };
 
+  const updateDateInput = (index: number, value: string) => {
+    setDateInputs((prev) =>
+      prev.map((date, idx) => (idx === index ? value : date)),
+    );
+  };
+
+  const addDateField = () => {
+    setDateInputs((prev) => [...prev, ""]);
+  };
+
+  const removeDateField = (index: number) => {
+    setDateInputs((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!dateInput) {
-      setError("請選擇日期");
+    const normalizedDates = dateInputs
+      .map((date) => date.trim())
+      .filter((date) => date.length > 0);
+
+    if (normalizedDates.length === 0) {
+      toast.error("請至少新增一個日期");
       return;
     }
 
-    if (existingDates.includes(dateInput)) {
-      setError("此日期已存在");
+    const duplicates = normalizedDates.filter(
+      (date, index) => normalizedDates.indexOf(date) !== index,
+    );
+    if (duplicates.length > 0) {
+      toast.error(`日期重複：${Array.from(new Set(duplicates)).join("、")}`);
       return;
     }
 
-    onSubmit(dateInput, blocked);
+    const conflicts = normalizedDates.filter((date) =>
+      existingDates.includes(date),
+    );
+    if (conflicts.length > 0) {
+      toast.error(`以下日期已存在：${conflicts.join("、")}`);
+      return;
+    }
+
+    onSubmit(normalizedDates, blocked);
   };
 
   return (
@@ -63,7 +118,7 @@ export default function AddDateModal({
         <h2 className="text-sm font-semibold">新增可預約日期</h2>
         <button
           type="button"
-          className="text-xs uppercase tracking-wide underline"
+          className="text-xs uppercase tracking-wide"
           onClick={onClose}
         >
           X
@@ -71,16 +126,43 @@ export default function AddDateModal({
       </header>
 
       <form onSubmit={handleSubmit} className="max-h-[70vh] overflow-y-auto px-4 py-4 space-y-4 text-sm">
-        <div className="space-y-1">
-          <label className="text-xs font-medium uppercase tracking-wide">
-            日期
-          </label>
-          <input
-            type="date"
-            className="w-full rounded border border-border bg-background px-3 py-2"
-            value={dateInput}
-            onChange={(event) => setDateInput(event.target.value)}
-          />
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-xs font-medium uppercase tracking-wide">
+              日期
+            </label>
+            <button
+              type="button"
+              onClick={addDateField}
+              className="text-xs font-semibold uppercase tracking-wide text-primary underline"
+            >
+              新增日期欄位
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            可一次建立多個日期，封鎖時段將套用於所有選取日期。
+          </p>
+          <div className="space-y-2">
+            {dateInputs.map((date, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <input
+                  type="date"
+                  className="w-full rounded border border-border bg-background px-3 py-2"
+                  value={date}
+                  onChange={(event) => updateDateInput(index, event.target.value)}
+                />
+                {dateInputs.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => removeDateField(index)}
+                    className="rounded border border-border px-3 py-2 text-xs uppercase tracking-wide"
+                  >
+                    移除
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="space-y-2">
@@ -90,6 +172,9 @@ export default function AddDateModal({
             </div>
             <p className="text-xs opacity-60">
               選取後該時段將標記為不可預約。
+            </p>
+            <p className="text-xs text-muted-foreground">
+              封鎖時段會記錄在瀏覽器內，下次開啟會自動帶入。
             </p>
           </div>
           <div className="grid grid-flow-col grid-rows-6 auto-cols-fr gap-2">
@@ -108,8 +193,6 @@ export default function AddDateModal({
             })}
           </div>
         </div>
-
-        {error ? <p className="text-xs text-destructive">{error}</p> : null}
 
         <div className="flex justify-end gap-2">
           <button

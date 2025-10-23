@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import DaySelector from "../_components/DaySelector";
-import HourSlots from "../_components/HourSlots";
+import HourSlots from "./_components/HourSlots";
 import { spacesAPI, slotsAPI, reservationsAPI, usersAPI, type TimeSlotWithDetails, type Space } from "@/lib/api";
 import { toISODate } from "@/lib/utils";
 

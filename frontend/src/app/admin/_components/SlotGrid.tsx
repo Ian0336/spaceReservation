@@ -2,7 +2,8 @@ import { SlotInfo, TimeSlotStatus } from "../types";
 
 type SlotGridProps = {
   slots: SlotInfo[];
-  selectedHour: number | null;
+  selectedHours: number[];
+  activeHour: number | null;
   onSelect: (hour: number) => void;
   palette: Record<TimeSlotStatus, string>;
   statusLabel: Record<TimeSlotStatus, string>;
@@ -11,31 +12,62 @@ type SlotGridProps = {
 
 export default function SlotGrid({
   slots,
-  selectedHour,
+  selectedHours,
+  activeHour,
   onSelect,
   palette,
   statusLabel,
   formatHour,
 }: SlotGridProps) {
+  const selectedSet = new Set(selectedHours);
+
   return (
     <div className="w-full">
       <div className="grid grid-flow-col grid-rows-6 auto-cols-fr gap-2">
         {slots.map((slot) => {
-          const isSelected = slot.hour === selectedHour;
+          const hasReservation = Boolean(slot.reservation);
+          const isActive = activeHour === slot.hour;
+          const isSelected = selectedSet.has(slot.hour);
+
+          const baseClasses = [
+            "relative",
+            "rounded-lg",
+            "border",
+            "px-3",
+            "py-3",
+            "text-left",
+            "text-xs",
+            "transition-colors",
+            "focus-visible:outline-none",
+            "focus-visible:ring-2",
+            "focus-visible:ring-primary",
+            palette[slot.status],
+            hasReservation ? "cursor-pointer" : "cursor-pointer",
+          ];
+
+          if (isActive) {
+            baseClasses.push("ring-2", "ring-primary");
+          } else if (isSelected) {
+            baseClasses.push("border-primary", "ring-1", "ring-primary/50");
+          }
+
           return (
             <button
               key={slot.hour}
               type="button"
-              aria-pressed={isSelected}
+              aria-pressed={hasReservation ? undefined : isSelected}
               onClick={() => onSelect(slot.hour)}
-              className={`rounded-lg border px-3 py-3 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${palette[slot.status]} ${
-                isSelected ? "ring-2 ring-primary" : ""
-              }`}
+              className={baseClasses.join(" ")}
             >
               <span className="block font-medium">{formatHour(slot.hour)}</span>
               <span className="block opacity-70">
                 {statusLabel[slot.status]}
               </span>
+              {isSelected ? (
+                <span className="absolute right-2 top-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
+                  ✓
+                </span>
+              ) : null}
             </button>
           );
         })}

@@ -1,5 +1,14 @@
 ## 2025-10-23
 
+### UI/UX Improvements
+
+- **Implemented Toast Notifications**
+  - Integrated `react-toastify` for all error and success messages
+  - Replaced inline error messages with elegant toast notifications
+  - Added success confirmations for all CRUD operations
+  - Improved user feedback across all pages (Admin, Main, Reservations)
+  - Configured toast appearance with 3-second auto-close and theme support
+
 ### Bug Fix: Duplicate Slot Creation
 
 - **Fixed duplicate key constraint violation**

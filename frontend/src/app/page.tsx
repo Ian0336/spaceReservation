@@ -2,19 +2,18 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { toast } from "react-toastify";
 import { spacesAPI, type Space } from "@/lib/api";
 
 export default function Home() {
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     const loadSpaces = async () => {
       setLoading(true);
-      setError(null);
 
       try {
         const data = await spacesAPI.list(true);
@@ -23,7 +22,7 @@ export default function Home() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError((err as Error).message || "無法載入空間資料");
+          toast.error((err as Error).message || "無法載入空間資料");
           setSpaces([]);
         }
       } finally {
@@ -50,12 +49,6 @@ export default function Home() {
       </header>
 
       <main className="flex-1 px-4 py-6">
-        {error && (
-          <div className="mb-4 rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
         {loading ? (
           <div className="text-center text-sm opacity-60 py-16">載入空間中...</div>
         ) : spaces.length === 0 ? (
@@ -63,7 +56,7 @@ export default function Home() {
             目前沒有可用空間。
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4">
             {spaces.map((space) => (
               <div
                 key={space.id}

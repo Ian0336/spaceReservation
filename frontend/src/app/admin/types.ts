@@ -16,6 +16,7 @@ export type Reservation = {
 export type SlotInfo = {
   hour: number;
   status: TimeSlotStatus;
+  slotId?: number;
   reservation?: Reservation;
 };
 

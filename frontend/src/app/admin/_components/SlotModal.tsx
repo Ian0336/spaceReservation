@@ -1,6 +1,6 @@
 import { FormEvent } from "react";
 import { ReservationFormState, SlotInfo, TimeSlotStatus } from "../types";
-import PortalModal from "./PortalModal";
+import PortalModal from "../../_components/PortalModal";
 
 type SlotModalProps = {
   open: boolean;
@@ -14,6 +14,7 @@ type SlotModalProps = {
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   onCreate: (event: FormEvent<HTMLFormElement>) => void;
   onRelease: () => void;
+  onDeleteReservation: () => void;
   onToggleBlocked: () => void;
 };
 
@@ -132,6 +133,7 @@ export default function SlotModal({
   onSave,
   onCreate,
   onRelease,
+  onDeleteReservation,
   onToggleBlocked,
 }: SlotModalProps) {
   const reservation = slot?.reservation;
@@ -180,6 +182,15 @@ export default function SlotModal({
                   onSecondary={onRelease}
                   secondaryLabel="釋出此時段"
                 />
+                <div className="flex mt-2">
+                  <button
+                    type="button"
+                    onClick={onDeleteReservation}
+                    className="rounded border border-destructive px-4 py-2 text-xs font-semibold uppercase tracking-wide text-destructive hover:bg-destructive hover:text-destructive-foreground transition"
+                  >
+                    取消整筆預約
+                  </button>
+                </div>
               </>
             ) : (
               <ReservationForm

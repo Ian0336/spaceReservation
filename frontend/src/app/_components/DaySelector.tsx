@@ -19,9 +19,9 @@ function startOfWeek(date: Date): Date {
 }
 
 export default function DaySelector({ selectedDate, onSelect, days }: DaySelectorProps) {
-  const weekStart = startOfWeek(selectedDate);
+  const weekStart = startOfWeek(new Date());
   if (!days) {
-    days = Array.from({ length: 7 }, (_, i) => {
+    days = Array.from({ length: 14 }, (_, i) => {
       const dt = new Date(weekStart);
       dt.setDate(weekStart.getDate() + i);
       return dt;
