@@ -1,0 +1,89 @@
+package db
+
+import (
+	"fmt"
+	"log"
+	"spaceReservation/models"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+// DB wraps the GORM DB connection
+type DB struct {
+	*gorm.DB
+}
+
+// Connect establishes a connection to the PostgreSQL database using GORM
+func Connect(dsn string) (*DB, error) {
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Info),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to database: %w", err)
+	}
+
+	// Get underlying SQL DB for connection pool configuration
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get underlying SQL DB: %w", err)
+	}
+
+	// Configure connection pool
+	sqlDB.SetMaxOpenConns(25)
+	sqlDB.SetMaxIdleConns(5)
+
+	log.Println("Database connection established successfully")
+
+	return &DB{db}, nil
+}
+
+// Close closes the database connection
+func (db *DB) Close() error {
+	sqlDB, err := db.DB.DB()
+	if err != nil {
+		return err
+	}
+	return sqlDB.Close()
+}
+
+// InitSchema creates the necessary enum type and runs auto-migration
+func (db *DB) InitSchema() error {
+	// Create slot_status enum type if it doesn't exist
+	// GORM doesn't handle custom enum creation, so we do it manually
+	err := db.Exec(`
+		DO $$ BEGIN
+			CREATE TYPE slot_status AS ENUM ('available','reserved','blocked');
+		EXCEPTION
+			WHEN duplicate_object THEN null;
+		END $$;
+	`).Error
+	if err != nil {
+		return fmt.Errorf("failed to create enum type: %w", err)
+	}
+
+	// Run auto-migration for all models
+	err = db.AutoMigrate(
+		&models.Space{},
+		&models.User{},
+		&models.TimeSlot{},
+	)
+	if err != nil {
+		return fmt.Errorf("failed to run auto-migration: %w", err)
+	}
+
+	// Create additional indexes that GORM might not handle perfectly
+	// Note: Most indexes are already created via GORM tags
+	err = db.Exec(`
+		CREATE INDEX IF NOT EXISTS idx_spaces_active ON spaces(is_active);
+		CREATE INDEX IF NOT EXISTS idx_spaces_timezone ON spaces(timezone);
+		CREATE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL;
+	`).Error
+	if err != nil {
+		return fmt.Errorf("failed to create additional indexes: %w", err)
+	}
+
+	log.Println("Database schema initialized successfully")
+	return nil
+}
