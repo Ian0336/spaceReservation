@@ -78,7 +78,7 @@ const palette: Record<TimeSlotStatus, string> = {
   cancelled:
     "border-destructive bg-destructive text-destructive-foreground",
   blocked:
-    "border-popover bg-popover text-popover-foreground",
+    "border-popover bg-popover text-popover-foreground opacity-80",
 };
 
 const statusLabel: Record<TimeSlotStatus, string> = {

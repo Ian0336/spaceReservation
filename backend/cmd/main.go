@@ -4,9 +4,9 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"spaceReservation/config"
-	"spaceReservation/db"
-	"spaceReservation/handlers"
+	"spaceReservation/internal/config"
+	"spaceReservation/internal/db"
+	"spaceReservation/internal/handlers"
 
 	"github.com/gorilla/mux"
 	"github.com/rs/cors"

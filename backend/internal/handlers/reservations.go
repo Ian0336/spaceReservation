@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"spaceReservation/models"
+	"spaceReservation/internal/models"
 	"time"
 
 	"github.com/gorilla/mux"

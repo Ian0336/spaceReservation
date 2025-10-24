@@ -22,13 +22,13 @@
 
 ### In Progress
 
-- [ ] Frontend/admin integration
-  - [ ] Replace mock state in `admin/page.tsx` with API calls
-  - [ ] Wire AddDateModal to `POST /api/slots/batch`
-  - [ ] Wire SlotGrid to `GET /api/slots?space_id=...&date_ymd=...`
-  - [ ] Wire SlotModal reservation actions to reservations endpoints
-  - [ ] Update main page to fetch available slots from API
-  - [ ] Connect reservations page to `GET /api/reservations?user_id=...`
+- [x] Frontend/admin integration
+  - [x] Replace mock state in `admin/page.tsx` with API calls
+  - [x] Wire AddDateModal to `POST /api/slots/batch`
+  - [x] Wire SlotGrid to `GET /api/slots?space_id=...&date_ymd=...`
+  - [x] Wire SlotModal reservation actions to reservations endpoints
+  - [x] Update main page to fetch available slots from API
+  - [x] Connect reservations page to `GET /api/reservations?user_id=...`
 
 ### Pending
 
@@ -37,10 +37,17 @@
   - [ ] Integration tests for API endpoints
   - [ ] Frontend E2E tests
 
+
+- [ ] Liff Integration
+
 - [ ] Authentication & Authorization
-  - [ ] User authentication (JWT or session-based)
+  - [ ] Login with Liff
+  - [ ] User authentication (session-based access token by backend)
   - [ ] Role-based access control (admin vs regular user)
   - [ ] Protected admin endpoints
+
+
+- [ ] backend space add forbidden users and host users
 
 - [ ] Deployment
   - [ ] Dockerize backend and frontend

@@ -3,7 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
-	"spaceReservation/models"
+	"spaceReservation/internal/models"
 	"strconv"
 
 	"github.com/gorilla/mux"

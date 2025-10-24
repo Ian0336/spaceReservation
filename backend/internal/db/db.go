@@ -3,7 +3,7 @@ package db
 import (
 	"fmt"
 	"log"
-	"spaceReservation/models"
+	"spaceReservation/internal/models"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
