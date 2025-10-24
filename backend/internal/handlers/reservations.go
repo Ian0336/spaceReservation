@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"spaceReservation/internal/models"
+	"spaceReservation/internal/utils"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -78,7 +79,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		Order("ts.date_ymd DESC, MIN(ts.hour_0_23)")
 
 	if err := query.Scan(&rows).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to query reservations", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query reservations", err)
 		return
 	}
 
@@ -87,7 +88,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 	for _, row := range rows {
 		var hours []int
 		if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-			respondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
 			return
 		}
 
@@ -118,7 +119,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		reservations = []models.ReservationSummary{}
 	}
 
-	respondJSON(w, http.StatusOK, reservations)
+	utils.RespondJSON(w, http.StatusOK, reservations)
 }
 
 // GetReservation handles GET /api/reservations/{ref}
@@ -127,7 +128,7 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 	ref := vars["ref"]
 
 	if ref == "" {
-		respondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
 		return
 	}
 
@@ -170,16 +171,16 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "Reservation not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "Reservation not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to query reservation", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query reservation", err)
 		return
 	}
 
 	var hours []int
 	if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
 		return
 	}
 
@@ -203,39 +204,39 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		summary.Notes = *row.Notes
 	}
 
-	respondJSON(w, http.StatusOK, summary)
+	utils.RespondJSON(w, http.StatusOK, summary)
 }
 
 // CreateReservation handles POST /api/reservations
 func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateReservationRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	// Validate required fields
 	if req.SpaceID == 0 {
-		respondError(w, http.StatusBadRequest, "space_id is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "space_id is required", nil)
 		return
 	}
 	if req.UserID == 0 {
-		respondError(w, http.StatusBadRequest, "user_id is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "user_id is required", nil)
 		return
 	}
 	if req.DateYMD == "" {
-		respondError(w, http.StatusBadRequest, "date_ymd is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "date_ymd is required", nil)
 		return
 	}
 	if len(req.Hours) == 0 {
-		respondError(w, http.StatusBadRequest, "hours is required and must not be empty", nil)
+		utils.RespondError(w, http.StatusBadRequest, "hours is required and must not be empty", nil)
 		return
 	}
 
 	// Validate hours are in range
 	for _, hour := range req.Hours {
 		if hour < 0 || hour > 23 {
-			respondError(w, http.StatusBadRequest, "hours must be between 0 and 23", nil)
+			utils.RespondError(w, http.StatusBadRequest, "hours must be between 0 and 23", nil)
 			return
 		}
 	}
@@ -286,14 +287,14 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 
 	if err != nil {
 		if err.Error() == "some requested slots do not exist" {
-			respondError(w, http.StatusBadRequest, err.Error(), nil)
+			utils.RespondError(w, http.StatusBadRequest, err.Error(), nil)
 			return
 		}
 		if len(err.Error()) > 0 && err.Error()[:4] == "slot" {
-			respondError(w, http.StatusConflict, err.Error(), nil)
+			utils.RespondError(w, http.StatusConflict, err.Error(), nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to create reservation", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to create reservation", err)
 		return
 	}
 
@@ -336,13 +337,13 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		Scan(&row).Error
 
 	if err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to fetch created reservation", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to fetch created reservation", err)
 		return
 	}
 
 	var hours []int
 	if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
 		return
 	}
 
@@ -366,7 +367,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		summary.Notes = *row.Notes
 	}
 
-	respondJSON(w, http.StatusCreated, summary)
+	utils.RespondJSON(w, http.StatusCreated, summary)
 }
 
 // UpdateReservation handles PUT /api/reservations/{ref}
@@ -375,19 +376,19 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 	ref := vars["ref"]
 
 	if ref == "" {
-		respondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
 		return
 	}
 
 	var req models.UpdateReservationRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	// Only notes can be updated for now
 	if req.Notes == nil {
-		respondError(w, http.StatusBadRequest, "No fields to update", nil)
+		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
@@ -403,12 +404,12 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		Update("notes", notes)
 
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to update reservation", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to update reservation", result.Error)
 		return
 	}
 
 	if result.RowsAffected == 0 {
-		respondError(w, http.StatusNotFound, "Reservation not found", nil)
+		utils.RespondError(w, http.StatusNotFound, "Reservation not found", nil)
 		return
 	}
 
@@ -451,13 +452,13 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		Scan(&row).Error
 
 	if err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to fetch updated reservation", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to fetch updated reservation", err)
 		return
 	}
 
 	var hours []int
 	if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
 		return
 	}
 
@@ -481,7 +482,7 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		summary.Notes = *row.Notes
 	}
 
-	respondJSON(w, http.StatusOK, summary)
+	utils.RespondJSON(w, http.StatusOK, summary)
 }
 
 // DeleteReservation handles DELETE /api/reservations/{ref}
@@ -491,7 +492,7 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 	ref := vars["ref"]
 
 	if ref == "" {
-		respondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
 		return
 	}
 
@@ -506,16 +507,16 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 		})
 
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to delete reservation", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete reservation", result.Error)
 		return
 	}
 
 	if result.RowsAffected == 0 {
-		respondError(w, http.StatusNotFound, "Reservation not found", nil)
+		utils.RespondError(w, http.StatusNotFound, "Reservation not found", nil)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]interface{}{
+	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
 		"message":        "Reservation deleted successfully",
 		"slots_released": result.RowsAffected,
 	})
@@ -526,16 +527,16 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 func (h *ReservationsHandler) ReleaseSlots(w http.ResponseWriter, r *http.Request) {
 	var req models.ReleaseSlotRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	if req.ReservationRef == "" {
-		respondError(w, http.StatusBadRequest, "reservation_ref is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "reservation_ref is required", nil)
 		return
 	}
 	if len(req.Hours) == 0 {
-		respondError(w, http.StatusBadRequest, "hours is required and must not be empty", nil)
+		utils.RespondError(w, http.StatusBadRequest, "hours is required and must not be empty", nil)
 		return
 	}
 
@@ -550,16 +551,16 @@ func (h *ReservationsHandler) ReleaseSlots(w http.ResponseWriter, r *http.Reques
 		})
 
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to release slots", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to release slots", result.Error)
 		return
 	}
 
 	if result.RowsAffected == 0 {
-		respondError(w, http.StatusNotFound, "No matching slots found to release", nil)
+		utils.RespondError(w, http.StatusNotFound, "No matching slots found to release", nil)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]interface{}{
+	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
 		"message":        "Slots released successfully",
 		"slots_released": result.RowsAffected,
 	})

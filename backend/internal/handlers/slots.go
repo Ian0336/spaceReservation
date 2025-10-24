@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"spaceReservation/internal/models"
+	"spaceReservation/internal/utils"
 	"strconv"
 
 	"github.com/gorilla/mux"
@@ -60,11 +61,11 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 		query = query.Order("ts.date_ymd, ts.hour_0_23")
 
 		if err := query.Scan(&slots).Error; err != nil {
-			respondError(w, http.StatusInternalServerError, "Failed to query slots", err)
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to query slots", err)
 			return
 		}
 
-		respondJSON(w, http.StatusOK, slots)
+		utils.RespondJSON(w, http.StatusOK, slots)
 	} else {
 		var slots []models.TimeSlot
 		query := h.DB.Model(&models.TimeSlot{})
@@ -85,11 +86,11 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 		query = query.Order("date_ymd, hour_0_23")
 
 		if err := query.Find(&slots).Error; err != nil {
-			respondError(w, http.StatusInternalServerError, "Failed to query slots", err)
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to query slots", err)
 			return
 		}
 
-		respondJSON(w, http.StatusOK, slots)
+		utils.RespondJSON(w, http.StatusOK, slots)
 	}
 }
 
@@ -98,21 +99,21 @@ func (h *SlotsHandler) GetSlot(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid slot ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid slot ID", err)
 		return
 	}
 
 	var slot models.TimeSlot
 	if err := h.DB.First(&slot, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "Slot not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "Slot not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to query slot", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query slot", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, slot)
+	utils.RespondJSON(w, http.StatusOK, slot)
 }
 
 // CreateSlotsBatch handles POST /api/slots/batch
@@ -120,17 +121,17 @@ func (h *SlotsHandler) GetSlot(w http.ResponseWriter, r *http.Request) {
 func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateSlotsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	// Validate required fields
 	if req.SpaceID == 0 {
-		respondError(w, http.StatusBadRequest, "space_id is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "space_id is required", nil)
 		return
 	}
 	if req.DateYMD == "" {
-		respondError(w, http.StatusBadRequest, "date_ymd is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "date_ymd is required", nil)
 		return
 	}
 	if req.Timezone == "" {
@@ -140,11 +141,11 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 	// Check if space exists
 	var spaceCount int64
 	if err := h.DB.Model(&models.Space{}).Where("id = ?", req.SpaceID).Count(&spaceCount).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to verify space", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to verify space", err)
 		return
 	}
 	if spaceCount == 0 {
-		respondError(w, http.StatusBadRequest, "Space does not exist", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Space does not exist", nil)
 		return
 	}
 
@@ -163,7 +164,7 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 		Count(&existingCount)
 
 	if existingCount > 0 {
-		respondError(w, http.StatusConflict, "Slots already exist for this date", nil)
+		utils.RespondError(w, http.StatusConflict, "Slots already exist for this date", nil)
 		return
 	}
 
@@ -196,13 +197,13 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 	})
 
 	if err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to create slots", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to create slots", err)
 		return
 	}
 
 	slotCount := int64(len(createdSlots))
 
-	respondJSON(w, http.StatusCreated, map[string]interface{}{
+	utils.RespondJSON(w, http.StatusCreated, map[string]interface{}{
 		"message":       "Slots created successfully",
 		"created_count": slotCount,
 		"space_id":      req.SpaceID,
@@ -215,13 +216,13 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid slot ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid slot ID", err)
 		return
 	}
 
 	var req models.UpdateSlotRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
@@ -229,10 +230,10 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 	var slot models.TimeSlot
 	if err := h.DB.First(&slot, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "Slot not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "Slot not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to find slot", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to find slot", err)
 		return
 	}
 
@@ -264,23 +265,23 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(updates) == 0 {
-		respondError(w, http.StatusBadRequest, "No fields to update", nil)
+		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
 	// Update the slot
 	if err := h.DB.Model(&slot).Updates(updates).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to update slot", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to update slot", err)
 		return
 	}
 
 	// Fetch the updated record
 	if err := h.DB.First(&slot, id).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to fetch updated slot", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to fetch updated slot", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, slot)
+	utils.RespondJSON(w, http.StatusOK, slot)
 }
 
 // BatchUpdateSlots handles PUT /api/slots/batch
@@ -288,12 +289,12 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) {
 	var req models.BatchUpdateSlotsRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	if len(req.SlotIDs) == 0 {
-		respondError(w, http.StatusBadRequest, "slot_ids is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "slot_ids is required", nil)
 		return
 	}
 
@@ -325,18 +326,18 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if len(updates) == 0 {
-		respondError(w, http.StatusBadRequest, "No fields to update", nil)
+		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
 	// Update the slots
 	result := h.DB.Model(&models.TimeSlot{}).Where("id IN ?", req.SlotIDs).Updates(updates)
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to update slots", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to update slots", result.Error)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]interface{}{
+	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
 		"message":       "Slots updated successfully",
 		"rows_affected": result.RowsAffected,
 		"requested_ids": len(req.SlotIDs),
@@ -348,20 +349,20 @@ func (h *SlotsHandler) DeleteSlot(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid slot ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid slot ID", err)
 		return
 	}
 
 	result := h.DB.Delete(&models.TimeSlot{}, id)
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to delete slot", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete slot", result.Error)
 		return
 	}
 
 	if result.RowsAffected == 0 {
-		respondError(w, http.StatusNotFound, "Slot not found", nil)
+		utils.RespondError(w, http.StatusNotFound, "Slot not found", nil)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]string{"message": "Slot deleted successfully"})
+	utils.RespondJSON(w, http.StatusOK, map[string]string{"message": "Slot deleted successfully"})
 }

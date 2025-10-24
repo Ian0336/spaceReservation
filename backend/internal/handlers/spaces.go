@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"spaceReservation/internal/models"
+	"spaceReservation/internal/utils"
 	"strconv"
 
 	"github.com/gorilla/mux"
@@ -33,11 +34,11 @@ func (h *SpacesHandler) ListSpaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := query.Find(&spaces).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to query spaces", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query spaces", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, spaces)
+	utils.RespondJSON(w, http.StatusOK, spaces)
 }
 
 // GetSpace handles GET /api/spaces/{id}
@@ -45,34 +46,34 @@ func (h *SpacesHandler) GetSpace(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid space ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
 		return
 	}
 
 	var space models.Space
 	if err := h.DB.First(&space, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "Space not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "Space not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to query space", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query space", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, space)
+	utils.RespondJSON(w, http.StatusOK, space)
 }
 
 // CreateSpace handles POST /api/spaces
 func (h *SpacesHandler) CreateSpace(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateSpaceRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	// Validate required fields
 	if req.Name == "" {
-		respondError(w, http.StatusBadRequest, "Name is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Name is required", nil)
 		return
 	}
 	if req.Timezone == "" {
@@ -97,11 +98,11 @@ func (h *SpacesHandler) CreateSpace(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.DB.Create(&space).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to create space", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to create space", err)
 		return
 	}
 
-	respondJSON(w, http.StatusCreated, space)
+	utils.RespondJSON(w, http.StatusCreated, space)
 }
 
 // UpdateSpace handles PUT /api/spaces/{id}
@@ -109,13 +110,13 @@ func (h *SpacesHandler) UpdateSpace(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid space ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
 		return
 	}
 
 	var req models.UpdateSpaceRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
@@ -123,10 +124,10 @@ func (h *SpacesHandler) UpdateSpace(w http.ResponseWriter, r *http.Request) {
 	var space models.Space
 	if err := h.DB.First(&space, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "Space not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "Space not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to find space", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to find space", err)
 		return
 	}
 
@@ -152,23 +153,23 @@ func (h *SpacesHandler) UpdateSpace(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(updates) == 0 {
-		respondError(w, http.StatusBadRequest, "No fields to update", nil)
+		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
 	// Update the space
 	if err := h.DB.Model(&space).Updates(updates).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to update space", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to update space", err)
 		return
 	}
 
 	// Fetch the updated record
 	if err := h.DB.First(&space, id).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to fetch updated space", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to fetch updated space", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, space)
+	utils.RespondJSON(w, http.StatusOK, space)
 }
 
 // DeleteSpace handles DELETE /api/spaces/{id}
@@ -176,20 +177,20 @@ func (h *SpacesHandler) DeleteSpace(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid space ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
 		return
 	}
 
 	result := h.DB.Delete(&models.Space{}, id)
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to delete space", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete space", result.Error)
 		return
 	}
 
 	if result.RowsAffected == 0 {
-		respondError(w, http.StatusNotFound, "Space not found", nil)
+		utils.RespondError(w, http.StatusNotFound, "Space not found", nil)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]string{"message": "Space deleted successfully"})
+	utils.RespondJSON(w, http.StatusOK, map[string]string{"message": "Space deleted successfully"})
 }

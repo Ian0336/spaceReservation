@@ -565,7 +565,7 @@ export default function AdminPage() {
                   formatHour={formatHour}
                 />
                 {selectedHours.length > 0 ? (
-                  <div className="flex flex-col gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                  <div className="sticky bottom-0 left-0 right-0 flex flex-col gap-2 rounded-lg border border-border/70 bg-muted px-3 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
                     <span className="font-semibold">
                       已選取 {selectedHours.length} 個時段
                     </span>

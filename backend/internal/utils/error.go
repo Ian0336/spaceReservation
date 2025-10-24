@@ -1,4 +1,4 @@
-package handlers
+package utils
 
 import (
 	"encoding/json"
@@ -13,7 +13,7 @@ type ErrorResponse struct {
 }
 
 // respondJSON sends a JSON response
-func respondJSON(w http.ResponseWriter, status int, data interface{}) {
+func RespondJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
@@ -22,7 +22,7 @@ func respondJSON(w http.ResponseWriter, status int, data interface{}) {
 }
 
 // respondError sends an error response
-func respondError(w http.ResponseWriter, status int, message string, err error) {
+func RespondError(w http.ResponseWriter, status int, message string, err error) {
 	errResp := ErrorResponse{
 		Error: message,
 	}
@@ -32,5 +32,5 @@ func respondError(w http.ResponseWriter, status int, message string, err error) 
 	} else {
 		log.Printf("Error: %s", message)
 	}
-	respondJSON(w, status, errResp)
+	RespondJSON(w, status, errResp)
 }

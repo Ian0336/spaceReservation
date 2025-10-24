@@ -5,6 +5,7 @@ import DaySelector from "../_components/DaySelector";
 import HourSlots from "./_components/HourSlots";
 import { spacesAPI, slotsAPI, reservationsAPI, usersAPI, type TimeSlotWithDetails, type Space } from "@/lib/api";
 import { toISODate } from "@/lib/utils";
+import { toast } from "react-toastify";
 
 
 function formatDateHeading(date: Date): string {
@@ -19,11 +20,10 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   const [mounted, setMounted] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
-  const [reservedHours, setReservedHours] = useState<number[]>([]);
+  const [slots, setSlots] = useState<TimeSlotWithDetails[] | null>(null);
+  const [slotLoadError, setSlotLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [slotError, setSlotError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [dayOpen, setDayOpen] = useState(true);
 
   const { spaceId } = params;
 
@@ -34,20 +34,21 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   const isSpaceIdValid = Number.isFinite(spaceIdNumber);
   const [spaceInfo, setSpaceInfo] = useState<Space | null>(null);
   const [spaceLoading, setSpaceLoading] = useState(true);
-  const [spaceError, setSpaceError] = useState<string | null>(null);
 
   // Load slots for selected date
   const loadSlots = useCallback(async (date: Date) => {
     if (!isSpaceIdValid) {
-      setSlotError("Invalid spaceId");
-      setDayOpen(false);
-      setReservedHours([]);
+      toast.error("Invalid spaceId");
+      setSlots(null);
+      setSlotLoadError("Invalid spaceId");
+      setSelectedHours([]);
       return;
     }
 
     const dateYmd = toISODate(date);
     setLoading(true);
-    setSlotError(null);
+    setSlots(null);
+    setSlotLoadError(null);
     
     try {
       const slots = await slotsAPI.list({
@@ -57,24 +58,21 @@ export default function Home({ params }: { params: { spaceId: string } }) {
 
       const slotList = slots as TimeSlotWithDetails[];
       const hasSlots = slotList.length > 0;
-      setDayOpen(hasSlots);
 
       if (!hasSlots) {
-        setReservedHours([]);
         setSelectedHours([]);
+        setSlots([]);
         return;
       }
 
-      // Filter out reserved hours
-      const reserved = slotList
-        .filter(slot => slot.status === "reserved" || slot.status === "blocked")
-        .map(slot => slot.hour_0_23);
-
-      setReservedHours(reserved);
+      setSlots(slotList);
     } catch (err: unknown) {
       console.error('Failed to load slots:', err);
-      setSlotError((err as Error).message || 'Failed to load available slots');
-      setReservedHours([]);
+      const message = (err as Error).message || 'Failed to load available slots';
+      toast.error(message);
+      setSelectedHours([]);
+      setSlots(null);
+      setSlotLoadError(message);
     } finally {
       setLoading(false);
     }
@@ -86,12 +84,12 @@ export default function Home({ params }: { params: { spaceId: string } }) {
 
   useEffect(() => {
     if (mounted && !isSpaceIdValid) {
-      setSpaceError("Invalid spaceId");
-      setSlotError("Invalid spaceId");
-      setReservedHours([]);
+      toast.error("Invalid spaceId");
+      setSlots(null);
+      setSlotLoadError("Invalid spaceId");
       setSpaceInfo(null);
       setSpaceLoading(false);
-      setDayOpen(false);
+      setSelectedHours([]);
     }
   }, [mounted, isSpaceIdValid]);
 
@@ -102,7 +100,6 @@ export default function Home({ params }: { params: { spaceId: string } }) {
 
     let cancelled = false;
     setSpaceLoading(true);
-    setSpaceError(null);
 
     const fetchSpace = async () => {
       try {
@@ -114,7 +111,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         console.error('Failed to load space:', err);
         if (!cancelled) {
           setSpaceInfo(null);
-          setSpaceError((err as Error).message || "無法載入空間資訊");
+          toast.error((err as Error).message || "無法載入空間資訊");
         }
       } finally {
         if (!cancelled) {
@@ -140,12 +137,6 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     return <div>Loading...</div>;
   }
 
-  const errorMessages = Array.from(
-    new Set(
-      [spaceError, slotError].filter((message): message is string => Boolean(message)),
-    ),
-  );
-
   const toggleHour = (hour: number) => {
     setSelectedHours((prev) =>
       prev.includes(hour) ? prev.filter((h) => h !== hour) : [...prev, hour].sort((a, b) => a - b)
@@ -159,11 +150,13 @@ export default function Home({ params }: { params: { spaceId: string } }) {
 
   const clearSelection = () => setSelectedHours([]);
 
+  const hasSlots = Array.isArray(slots) && slots.length > 0;
+  const canInteractWithSlots = hasSlots && !slotLoadError;
+
   const handleReserve = async () => {
-    if (selectedHours.length === 0 || !isSpaceIdValid || !dayOpen) return;
+    if (selectedHours.length === 0 || !isSpaceIdValid || !canInteractWithSlots) return;
     
     setCreating(true);
-    setSlotError(null);
 
     try {
       // Create a default user for demo purposes
@@ -197,8 +190,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
       setSelectedHours([]);
       alert(`成功預約 ${selectedHours.length} 個時段！`);
     } catch (err: unknown) {
-      setSlotError((err as Error).message || 'Failed to create reservation');
-      alert(`預約失敗: ${(err as Error).message || 'Unknown error'}`);
+      toast.error((err as Error).message || 'Failed to create reservation');
     } finally {
       setCreating(false);
     }
@@ -224,15 +216,6 @@ export default function Home({ params }: { params: { spaceId: string } }) {
       </header>
 
       <main className="flex-1">
-        {errorMessages.map((message, idx) => (
-          <div
-            key={`${message}-${idx}`}
-            className={`mx-4 ${idx === 0 ? "mt-4" : "mt-2"} rounded-lg border border-destructive bg-destructive/10 p-3 text-sm text-destructive`}
-          >
-            {message}
-          </div>
-        ))}
-
         <section className="pt-2">
           <DaySelector selectedDate={selectedDate} onSelect={onSelectDay} />
         </section>
@@ -240,17 +223,13 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         <section>
           {loading ? (
             <div className="text-center text-sm opacity-60 py-8">Loading slots...</div>
-          ) : dayOpen ? (
+          ) : (
             <HourSlots
-              selectedDate={selectedDate}
-              reservedHours={reservedHours}
+              slots={slots}
               selectedHours={selectedHours}
               onToggle={toggleHour}
+              error={slotLoadError}
             />
-          ) : (
-            <div className="text-center text-sm opacity-60 py-12">
-              該日期尚未開放預約。
-            </div>
           )}
         </section>
       </main>
@@ -264,7 +243,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
               </span>
             ) : (
               <span className="opacity-60">
-                {dayOpen ? "Select one or more hours" : "該日期尚未開放預約"}
+                {canInteractWithSlots ? "Select one or more hours" : (slotLoadError || "該日期尚未開放預約")}
               </span>
             )}
           </div>
@@ -272,13 +251,13 @@ export default function Home({ params }: { params: { spaceId: string } }) {
             <button
               className="px-3 py-2 text-sm rounded border border-border disabled:opacity-50"
               onClick={clearSelection}
-              disabled={selectedHours.length === 0 || creating || !isSpaceIdValid || !dayOpen}
+              disabled={selectedHours.length === 0 || creating || !isSpaceIdValid}
             >
               Clear
             </button>
             <button
               className="px-4 py-2 text-sm rounded bg-primary text-primary-foreground disabled:opacity-50"
-              disabled={selectedHours.length === 0 || creating || !isSpaceIdValid || !dayOpen}
+              disabled={selectedHours.length === 0 || creating || !isSpaceIdValid || !canInteractWithSlots}
               onClick={handleReserve}
             >
               {creating ? "Reserving..." : "Reserve"}

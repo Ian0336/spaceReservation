@@ -21,6 +21,7 @@
   --accent: rgb(212, 200, 170);
   --accent-foreground: rgb(74, 63, 53);
   --destructive: rgb(181, 74, 53);
+  --toastify-color-error: rgb(181, 74, 53);
   --destructive-foreground: rgb(255, 255, 255);
   --border: rgb(219, 208, 186);
   --input: rgb(219, 208, 186);

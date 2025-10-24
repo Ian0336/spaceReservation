@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"spaceReservation/internal/models"
+	"spaceReservation/internal/utils"
 	"strconv"
 
 	"github.com/gorilla/mux"
@@ -37,11 +38,11 @@ func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := query.Find(&users).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to query users", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query users", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, users)
+	utils.RespondJSON(w, http.StatusOK, users)
 }
 
 // GetUser handles GET /api/users/{id}
@@ -49,38 +50,38 @@ func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid user ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid user ID", err)
 		return
 	}
 
 	var user models.User
 	if err := h.DB.First(&user, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "User not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "User not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to query user", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query user", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, user)
+	utils.RespondJSON(w, http.StatusOK, user)
 }
 
 // CreateUser handles POST /api/users
 func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	var req models.CreateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
 	// Validate required fields
 	if req.Name == "" {
-		respondError(w, http.StatusBadRequest, "Name is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Name is required", nil)
 		return
 	}
 	if req.Email == "" {
-		respondError(w, http.StatusBadRequest, "Email is required", nil)
+		utils.RespondError(w, http.StatusBadRequest, "Email is required", nil)
 		return
 	}
 
@@ -99,11 +100,11 @@ func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.DB.Create(&user).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to create user", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to create user", err)
 		return
 	}
 
-	respondJSON(w, http.StatusCreated, user)
+	utils.RespondJSON(w, http.StatusCreated, user)
 }
 
 // UpdateUser handles PUT /api/users/{id}
@@ -111,13 +112,13 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid user ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid user ID", err)
 		return
 	}
 
 	var req models.UpdateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid request body", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
 		return
 	}
 
@@ -125,10 +126,10 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	var user models.User
 	if err := h.DB.First(&user, id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			respondError(w, http.StatusNotFound, "User not found", nil)
+			utils.RespondError(w, http.StatusNotFound, "User not found", nil)
 			return
 		}
-		respondError(w, http.StatusInternalServerError, "Failed to find user", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to find user", err)
 		return
 	}
 
@@ -148,23 +149,23 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if len(updates) == 0 {
-		respondError(w, http.StatusBadRequest, "No fields to update", nil)
+		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
 	// Update the user
 	if err := h.DB.Model(&user).Updates(updates).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to update user", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to update user", err)
 		return
 	}
 
 	// Fetch the updated record
 	if err := h.DB.First(&user, id).Error; err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to fetch updated user", err)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to fetch updated user", err)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, user)
+	utils.RespondJSON(w, http.StatusOK, user)
 }
 
 // DeleteUser handles DELETE /api/users/{id}
@@ -172,20 +173,20 @@ func (h *UsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id, err := strconv.ParseInt(vars["id"], 10, 64)
 	if err != nil {
-		respondError(w, http.StatusBadRequest, "Invalid user ID", err)
+		utils.RespondError(w, http.StatusBadRequest, "Invalid user ID", err)
 		return
 	}
 
 	result := h.DB.Delete(&models.User{}, id)
 	if result.Error != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to delete user", result.Error)
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete user", result.Error)
 		return
 	}
 
 	if result.RowsAffected == 0 {
-		respondError(w, http.StatusNotFound, "User not found", nil)
+		utils.RespondError(w, http.StatusNotFound, "User not found", nil)
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]string{"message": "User deleted successfully"})
+	utils.RespondJSON(w, http.StatusOK, map[string]string{"message": "User deleted successfully"})
 }
