@@ -61,9 +61,10 @@ func main() {
 	usersHandler := handlers.NewUsersHandler(gormDB)
 	usersAPI := api.PathPrefix("/users").Subrouter()
 	usersAPI.Use(authHandler.AuthMiddleware)
+	usersAPI.HandleFunc("/me", usersHandler.GetMe).Methods("GET")
+	usersAPI.HandleFunc("/admin", usersHandler.IsAdmin).Methods("GET")
 	// usersAPI.HandleFunc("", usersHandler.ListUsers).Methods("GET")
 	// usersAPI.HandleFunc("", usersHandler.CreateUser).Methods("POST")
-	usersAPI.HandleFunc("/me", usersHandler.GetMe).Methods("GET")
 	// usersAPI.HandleFunc("/{id}", usersHandler.UpdateUser).Methods("PUT")
 	// usersAPI.HandleFunc("/{id}", usersHandler.DeleteUser).Methods("DELETE")
 

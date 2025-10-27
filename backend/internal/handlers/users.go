@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
+	"strconv"
 
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
@@ -77,6 +78,27 @@ func (h *UsersHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.GetUser(w, r)
+}
+
+func (h *UsersHandler) IsAdmin(w http.ResponseWriter, r *http.Request) {
+	spaceID := r.URL.Query().Get("space_id")
+	if spaceID == "" {
+		utils.RespondError(w, http.StatusBadRequest, "Space ID is required", nil)
+		return
+	}
+	spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
+	if err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
+		return
+	}
+	userID := r.Context().Value("userID").(string)
+
+	if !utils.IsSpaceAdmin(h.DB, userID, spaceIDInt) {
+		utils.RespondJSON(w, http.StatusOK, map[string]bool{"is_admin": false})
+		return
+	}
+
+	utils.RespondJSON(w, http.StatusOK, map[string]bool{"is_admin": true})
 }
 
 // CreateUser handles POST /api/users

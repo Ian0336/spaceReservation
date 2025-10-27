@@ -118,6 +118,9 @@ export const usersAPI = {
   
   get: (id: string) =>
     fetchAPI<User>(`/users/${id}`),
+
+  isAdmin: (space_id: number) =>
+    fetchAPI<{ is_admin: boolean }>(`/users/admin?space_id=${space_id}`),
   
   create: (data: { id: string; name: string; email: string; phone?: string; meta?: string }) =>
     fetchAPI<User>('/users', {

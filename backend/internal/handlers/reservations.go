@@ -47,14 +47,16 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 	}
 
 	thisUserID := r.Context().Value("userID").(string)
-	spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
-	if err != nil {
-		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
-		return
-	}
-	if !utils.IsSpaceAdmin(h.DB, thisUserID, spaceIDInt) && userID != thisUserID {
-		utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
-		return
+	if userID != thisUserID {
+		spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
+		if err != nil {
+			utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
+			return
+		}
+		if !utils.IsSpaceAdmin(h.DB, thisUserID, spaceIDInt) {
+			utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+			return
+		}
 	}
 
 	var rows []ReservationRow
@@ -524,7 +526,6 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 	// if user is not an admin of the space, return error
 	userID := r.Context().Value("userID").(string)
 	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
-		// utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
 		return
 	}
 

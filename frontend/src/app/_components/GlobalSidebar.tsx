@@ -29,7 +29,7 @@ function GlobalSidebar() {
                 description: "查看與管理你的預約紀錄",
               },
               {
-                href: "/admin",
+                href: "/admin/1",
                 label: "管理後台",
                 description: "新增日期、檢視時段與維護預約",
               },

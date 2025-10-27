@@ -3,12 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import DaySelector from "../_components/DaySelector";
 import HourSlots from "./_components/HourSlots";
-import { spacesAPI, slotsAPI, reservationsAPI } from "@/lib/api";
+import { spacesAPI, slotsAPI, reservationsAPI, usersAPI } from "@/lib/api";
 import { TimeSlotWithDetails, Space } from "@/lib/type";
 import { toISODate } from "@/lib/utils";
 import { toast } from "react-toastify";
 import { useLiff } from "@/store/LiffContext";
-
+import { useRouter } from "next/navigation";
 
 function formatDateHeading(date: Date): string {
   return new Intl.DateTimeFormat("zh-TW", {
@@ -19,6 +19,8 @@ function formatDateHeading(date: Date): string {
 }
 
 export default function Home({ params }: { params: { spaceId: string } }) {
+  const router = useRouter();
+
   const { loading: liffLoading, backendToken } = useLiff();
   const [mounted, setMounted] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -27,6 +29,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   const [slotLoadError, setSlotLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const { spaceId } = params;
 
@@ -123,8 +126,22 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         }
       }
     };
+    const fetchIsAdmin = async () => {
+      try {
+        const isAdmin = await usersAPI.isAdmin(spaceIdNumber);
+        if (!cancelled) {
+          setIsAdmin(isAdmin.is_admin);
+        }
+      } catch (err) {
+        console.error('Failed to check if user is admin:', err);
+        if (!cancelled) {
+          setIsAdmin(false);
+        }
+      }
+    };
 
     fetchSpace();
+    fetchIsAdmin();
 
     return () => {
       cancelled = true;
@@ -138,7 +155,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   }, [selectedDate, mounted, isSpaceIdValid, liffLoading, backendToken, loadSlots]);
 
   if (!mounted) {
-    return <div>Loading...</div>;
+    return <div className="flex flex-col bg-background text-foreground h-full items-center justify-center">Loading...</div>;
   }
 
   const toggleHour = (hour: number) => {
@@ -165,7 +182,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     try {
       // Create a default user for demo purposes
       // In production, you'd use authenticated user
-      // const demoUserId = "demo-line-user";
+      const demoUserId = "Ucd5735e0fc44a4a972be7d47d9e732b0";
       // const users = await usersAPI.list({ email: "demo@example.com" });
       // let userId: string;
 
@@ -185,7 +202,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
       // Create reservation
       await reservationsAPI.create({
         space_id: spaceIdNumber,
-        user_id: "Ucd5735e0fc44a4a972be7d47d9e732b0",
+        user_id: demoUserId,
         date_ymd: toISODate(selectedDate),
         hours: selectedHours,
         notes: "Web reservation",
@@ -206,8 +223,11 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     <div className="flex flex-col bg-background text-foreground h-full">
       <header className="sticky top-0 z-10 backdrop-blur border-b border-border px-4 py-3 bg-background/90">
         <h1 className="text-base font-semibold">
-          {spaceInfo?.name ??
-            (spaceLoading ? "載入空間中..." : "Space Reservation")}
+          <div className="flex justify-between items-center gap-2">
+            {spaceInfo?.name ??
+              (spaceLoading ? "載入空間中..." : "Space Reservation")}
+              {isAdmin && <button className="px-2 py-1 text-xs rounded bg-primary text-primary-foreground" onClick={() => router.push(`/admin/${spaceId}`)}>管理</button>}
+          </div>
         </h1>
         <p className="text-sm opacity-70">{formatDateHeading(selectedDate)}</p>
         {spaceInfo && (
@@ -217,6 +237,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
             {spaceInfo.capacity ? (
               <span>容納人數：{spaceInfo.capacity} 人</span>
             ) : null}
+            
           </div>
         )}
       </header>

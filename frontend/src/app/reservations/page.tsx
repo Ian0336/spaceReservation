@@ -9,8 +9,7 @@ import Link from "next/link";
 import { useLiff } from "@/store/LiffContext";
 
 // Default user ID for demo (in production, use authenticated user)
-const DEFAULT_USER_ID = "demo-line-user";
-const DEFAULT_SPACE_ID = 1;
+const DEFAULT_USER_ID = "Ucd5735e0fc44a4a972be7d47d9e732b0";
 
 export default function ReservationsPage() {
   const { loading: liffLoading, backendToken } = useLiff();
@@ -37,12 +36,12 @@ export default function ReservationsPage() {
     }
   };
 
-  const handleCancelReservation = async (reservationRef: string) => {
+  const handleCancelReservation = async (reservation: ReservationSummary) => {
     if (!confirm('確定要取消這個預約嗎？')) return;
 
     try {
-      await reservationsAPI.delete(reservationRef, {
-        space_id: DEFAULT_SPACE_ID,
+      await reservationsAPI.delete(reservation.reservation_ref, {
+        space_id: reservation.space_id,
       });
       await loadReservations();
     } catch (err: unknown) {
@@ -97,7 +96,7 @@ export default function ReservationsPage() {
               )}
               <div className="flex gap-2 pt-2">
                 <button
-                  onClick={() => handleCancelReservation(reservation.reservation_ref)}
+                  onClick={() => handleCancelReservation(reservation)}
                   className="px-3 py-1.5 text-xs rounded border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
                 >
                   Cancel Reservation
