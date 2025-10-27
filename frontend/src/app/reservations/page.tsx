@@ -2,20 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { reservationsAPI, type ReservationSummary } from "@/lib/api";
+import { reservationsAPI } from "@/lib/api";
+import {ReservationSummary} from "@/lib/type";
 import { formatDate, summarizeHours } from "@/lib/utils";
 import Link from "next/link";
+import { useLiff } from "@/store/LiffContext";
 
 // Default user ID for demo (in production, use authenticated user)
-const DEFAULT_USER_ID = 1;
+const DEFAULT_USER_ID = "demo-line-user";
 
 export default function ReservationsPage() {
+  const { loading: liffLoading, backendToken } = useLiff();
   const [reservations, setReservations] = useState<ReservationSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadReservations();
-  }, []);
+    if (!liffLoading && backendToken) {
+      loadReservations();
+    }
+  }, [liffLoading, backendToken]);
 
   const loadReservations = async () => {
     setLoading(true);

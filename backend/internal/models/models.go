@@ -33,13 +33,14 @@ func (Space) TableName() string {
 
 // User represents a system user
 type User struct {
-	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
-	Name      string    `gorm:"not null" json:"name"`
-	Email     string    `gorm:"unique;not null" json:"email"`
-	Phone     *string   `json:"phone,omitempty"`
-	Meta      string    `gorm:"type:jsonb;default:'{}'" json:"meta,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID         string    `gorm:"primaryKey;size:64" json:"id"`
+	Name       string    `gorm:"not null" json:"name"`
+	Email      string    `gorm:"unique;not null" json:"email"`
+	Phone      *string   `json:"phone,omitempty"`
+	PictureURL *string   `json:"picture_url,omitempty"`
+	Meta       string    `gorm:"type:jsonb;default:'{}'" json:"meta,omitempty"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 // TableName specifies the table name for User
@@ -51,7 +52,7 @@ func (User) TableName() string {
 type TimeSlot struct {
 	ID             int64      `gorm:"primaryKey;autoIncrement" json:"id"`
 	SpaceID        int64      `gorm:"not null;index:idx_slots_space_day,priority:1;index:idx_slots_status_day,priority:2;uniqueIndex:ux_slot,priority:1" json:"space_id"`
-	UserID         *int64     `gorm:"index" json:"user_id,omitempty"`
+	UserID         *string    `gorm:"type:varchar(64);index" json:"user_id,omitempty"`
 	DateYMD        string     `gorm:"type:date;not null;index:idx_slots_space_day,priority:2;index:idx_slots_status_day,priority:3;uniqueIndex:ux_slot,priority:2" json:"date_ymd"`
 	Hour0_23       int        `gorm:"column:hour_0_23;type:smallint;not null;check:hour_0_23 >= 0 AND hour_0_23 <= 23;uniqueIndex:ux_slot,priority:3" json:"hour_0_23"`
 	Timezone       string     `gorm:"not null;default:Asia/Taipei" json:"timezone"`
@@ -87,7 +88,7 @@ type ReservationSummary struct {
 	ReservationRef string    `json:"reservation_ref"`
 	SpaceID        int64     `json:"space_id"`
 	SpaceName      string    `json:"space_name"`
-	UserID         int64     `json:"user_id"`
+	UserID         string    `json:"user_id"`
 	UserName       string    `json:"user_name"`
 	UserEmail      string    `json:"user_email"`
 	UserPhone      string    `json:"user_phone,omitempty"`
@@ -121,6 +122,7 @@ type UpdateSpaceRequest struct {
 
 // CreateUserRequest for creating a new user
 type CreateUserRequest struct {
+	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Email string `json:"email"`
 	Phone string `json:"phone,omitempty"`
@@ -146,7 +148,7 @@ type CreateSlotsRequest struct {
 // UpdateSlotRequest for updating a single slot
 type UpdateSlotRequest struct {
 	Status         *string `json:"status,omitempty"`
-	UserID         *int64  `json:"user_id,omitempty"`
+	UserID         *string `json:"user_id,omitempty"`
 	ReservationRef *string `json:"reservation_ref,omitempty"`
 	Notes          *string `json:"notes,omitempty"`
 }
@@ -154,7 +156,7 @@ type UpdateSlotRequest struct {
 // CreateReservationRequest for creating a new reservation
 type CreateReservationRequest struct {
 	SpaceID int64  `json:"space_id"`
-	UserID  int64  `json:"user_id"`
+	UserID  string `json:"user_id"`
 	DateYMD string `json:"date_ymd"`
 	Hours   []int  `json:"hours"`
 	Notes   string `json:"notes,omitempty"`
@@ -175,7 +177,12 @@ type ReleaseSlotRequest struct {
 type BatchUpdateSlotsRequest struct {
 	SlotIDs        []int64 `json:"slot_ids"`
 	Status         *string `json:"status,omitempty"`
-	UserID         *int64  `json:"user_id,omitempty"`
+	UserID         *string `json:"user_id,omitempty"`
 	ReservationRef *string `json:"reservation_ref,omitempty"`
 	Notes          *string `json:"notes,omitempty"`
+}
+
+// LoginRequest for login
+type LoginRequest struct {
+	Token string `json:"token"`
 }

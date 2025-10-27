@@ -3,41 +3,46 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-toastify";
-import { spacesAPI, type Space } from "@/lib/api";
+import { spacesAPI } from "@/lib/api";
+import { Space } from "@/lib/type";
+import { useLiff } from "@/store/LiffContext";
 
 export default function Home() {
+  const { loading: liffLoading, backendToken } = useLiff();
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!liffLoading && backendToken) {
+      let cancelled = false;
 
-    const loadSpaces = async () => {
-      setLoading(true);
+      const loadSpaces = async () => {
+        setLoading(true);
 
-      try {
-        const data = await spacesAPI.list(true);
-        if (!cancelled) {
-          setSpaces(data);
+        try {
+          const data = await spacesAPI.list(true);
+          if (!cancelled) {
+            setSpaces(data);
+          }
+        } catch (err) {
+          if (!cancelled) {
+            toast.error((err as Error).message || "無法載入空間資料");
+            setSpaces([]);
+          }
+        } finally {
+          if (!cancelled) {
+            setLoading(false);
+          }
         }
-      } catch (err) {
-        if (!cancelled) {
-          toast.error((err as Error).message || "無法載入空間資料");
-          setSpaces([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
+      };
 
-    loadSpaces();
+      loadSpaces();
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [liffLoading, backendToken]);
 
   return (
     <div className="flex flex-col bg-background text-foreground min-h-screen">

@@ -243,7 +243,7 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 		updates["status"] = *req.Status
 	}
 	if req.UserID != nil {
-		if *req.UserID == 0 {
+		if *req.UserID == "" {
 			updates["user_id"] = nil
 		} else {
 			updates["user_id"] = *req.UserID
@@ -304,7 +304,7 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 		updates["status"] = *req.Status
 	}
 	if req.UserID != nil {
-		if *req.UserID == 0 {
+		if *req.UserID == "" {
 			updates["user_id"] = nil
 		} else {
 			updates["user_id"] = *req.UserID

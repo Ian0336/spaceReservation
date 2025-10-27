@@ -1,86 +1,19 @@
 // API Client for Space Reservation Backend
-
+import { Space, User, TimeSlot, TimeSlotWithDetails, ReservationSummary, CreateSlotsRequest, CreateReservationRequest, UpdateSlotRequest } from './type';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
-// Types matching backend models
-export interface Space {
-  id: number;
-  name: string;
-  timezone: string;
-  is_active: boolean;
-  address?: string;
-  capacity?: number;
-  meta?: string;
-  created_at: string;
-  updated_at: string;
+// Global token storage
+let globalAccessToken: string | null = null;
+
+// Set the access token for all API requests
+export function setAccessToken(token: string | null) {
+  console.log("setAccessToken", token);
+  globalAccessToken = token;
 }
 
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-  phone?: string;
-  meta?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TimeSlot {
-  id: number;
-  space_id: number;
-  user_id?: number;
-  date_ymd: string;
-  hour_0_23: number;
-  timezone: string;
-  status: 'available' | 'reserved' | 'blocked';
-  reservation_ref?: string;
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TimeSlotWithDetails extends TimeSlot {
-  space_name?: string;
-  user_name?: string;
-  user_email?: string;
-  user_phone?: string;
-}
-
-export interface ReservationSummary {
-  reservation_ref: string;
-  space_id: number;
-  space_name: string;
-  user_id: number;
-  user_name: string;
-  user_email: string;
-  user_phone?: string;
-  date_ymd: string;
-  hours: number[];
-  notes?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CreateSlotsRequest {
-  space_id: number;
-  date_ymd: string;
-  timezone?: string;
-  blocked_hours?: number[];
-}
-
-export interface CreateReservationRequest {
-  space_id: number;
-  user_id: number;
-  date_ymd: string;
-  hours: number[];
-  notes?: string;
-}
-
-export interface UpdateSlotRequest {
-  status?: 'available' | 'reserved' | 'blocked';
-  user_id?: number;
-  reservation_ref?: string;
-  notes?: string;
+// Get the current access token
+export function getAccessToken(): string | null {
+  return globalAccessToken;
 }
 
 // API Error handling
@@ -101,13 +34,26 @@ async function fetchAPI<T>(
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
   
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  // Add Authorization header if token is available
+  console.log("globalAccessToken", globalAccessToken);
+  if (globalAccessToken) {
+    headers['Authorization'] = `Bearer ${globalAccessToken}`;
+  }
+
+  // Merge with provided headers
+  if (options?.headers) {
+    Object.assign(headers, options.headers);
+  }
+  
   try {
+    console.log("fetchAPI", url, headers);
     const response = await fetch(url, {
       ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
+      headers,
     });
 
     if (!response.ok) {
@@ -127,6 +73,15 @@ async function fetchAPI<T>(
     throw new APIError(0, 'Network error', error instanceof Error ? error.message : 'Unknown error');
   }
 }
+
+// Login API
+export const loginAPI = {
+  login: (token: string) =>
+    fetchAPI<{ user: User; token: string }>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+};
 
 // Spaces API
 export const spacesAPI = {
@@ -161,22 +116,22 @@ export const usersAPI = {
     return fetchAPI<User[]>(`/users${query ? `?${query}` : ''}`);
   },
   
-  get: (id: number) =>
+  get: (id: string) =>
     fetchAPI<User>(`/users/${id}`),
   
-  create: (data: { name: string; email: string; phone?: string }) =>
+  create: (data: { id: string; name: string; email: string; phone?: string; meta?: string }) =>
     fetchAPI<User>('/users', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
   
-  update: (id: number, data: Partial<User>) =>
+  update: (id: string, data: Partial<User>) =>
     fetchAPI<User>(`/users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
   
-  delete: (id: number) =>
+  delete: (id: string) =>
     fetchAPI<{ message: string }>(`/users/${id}`, {
       method: 'DELETE',
     }),
@@ -188,14 +143,14 @@ export const slotsAPI = {
     space_id?: number;
     date_ymd?: string;
     status?: string;
-    user_id?: number;
+    user_id?: string;
     with_details?: boolean;
   }) => {
     const query = new URLSearchParams();
     if (params?.space_id) query.set('space_id', params.space_id.toString());
     if (params?.date_ymd) query.set('date_ymd', params.date_ymd);
     if (params?.status) query.set('status', params.status);
-    if (params?.user_id) query.set('user_id', params.user_id.toString());
+    if (params?.user_id) query.set('user_id', params.user_id);
     if (params?.with_details) query.set('with_details', 'true');
     
     return fetchAPI<TimeSlot[] | TimeSlotWithDetails[]>(
@@ -238,10 +193,10 @@ export const slotsAPI = {
 
 // Reservations API
 export const reservationsAPI = {
-  list: (params?: { space_id?: number; user_id?: number; date_ymd?: string }) => {
+  list: (params?: { space_id?: number; user_id?: string; date_ymd?: string }) => {
     const query = new URLSearchParams();
     if (params?.space_id) query.set('space_id', params.space_id.toString());
-    if (params?.user_id) query.set('user_id', params.user_id.toString());
+    if (params?.user_id) query.set('user_id', params.user_id);
     if (params?.date_ymd) query.set('date_ymd', params.date_ymd);
     
     return fetchAPI<ReservationSummary[]>(
@@ -280,5 +235,4 @@ export const reservationsAPI = {
 export const healthCheck = () =>
   fetchAPI<{ status: string }>('/health'.replace('/api', ''));
 
-export { APIError };
-
+export type { APIError };

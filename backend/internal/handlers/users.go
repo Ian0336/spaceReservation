@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
-	"strconv"
 
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
@@ -48,14 +47,14 @@ func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 // GetUser handles GET /api/users/{id}
 func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
-	id, err := strconv.ParseInt(vars["id"], 10, 64)
-	if err != nil {
-		utils.RespondError(w, http.StatusBadRequest, "Invalid user ID", err)
+	id := vars["id"]
+	if id == "" {
+		utils.RespondError(w, http.StatusBadRequest, "User ID is required", nil)
 		return
 	}
 
 	var user models.User
-	if err := h.DB.First(&user, id).Error; err != nil {
+	if err := h.DB.First(&user, "id = ?", id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
 			utils.RespondError(w, http.StatusNotFound, "User not found", nil)
 			return
@@ -76,6 +75,10 @@ func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Validate required fields
+	if req.ID == "" {
+		utils.RespondError(w, http.StatusBadRequest, "ID is required", nil)
+		return
+	}
 	if req.Name == "" {
 		utils.RespondError(w, http.StatusBadRequest, "Name is required", nil)
 		return
@@ -86,6 +89,7 @@ func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := models.User{
+		ID:    req.ID,
 		Name:  req.Name,
 		Email: req.Email,
 	}
@@ -110,9 +114,9 @@ func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 // UpdateUser handles PUT /api/users/{id}
 func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
-	id, err := strconv.ParseInt(vars["id"], 10, 64)
-	if err != nil {
-		utils.RespondError(w, http.StatusBadRequest, "Invalid user ID", err)
+	id := vars["id"]
+	if id == "" {
+		utils.RespondError(w, http.StatusBadRequest, "User ID is required", nil)
 		return
 	}
 
@@ -124,7 +128,7 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 
 	// Find the user first
 	var user models.User
-	if err := h.DB.First(&user, id).Error; err != nil {
+	if err := h.DB.First(&user, "id = ?", id).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
 			utils.RespondError(w, http.StatusNotFound, "User not found", nil)
 			return
@@ -160,7 +164,7 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch the updated record
-	if err := h.DB.First(&user, id).Error; err != nil {
+	if err := h.DB.First(&user, "id = ?", id).Error; err != nil {
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to fetch updated user", err)
 		return
 	}
@@ -171,9 +175,9 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 // DeleteUser handles DELETE /api/users/{id}
 func (h *UsersHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
-	id, err := strconv.ParseInt(vars["id"], 10, 64)
-	if err != nil {
-		utils.RespondError(w, http.StatusBadRequest, "Invalid user ID", err)
+	id := vars["id"]
+	if id == "" {
+		utils.RespondError(w, http.StatusBadRequest, "User ID is required", nil)
 		return
 	}
 

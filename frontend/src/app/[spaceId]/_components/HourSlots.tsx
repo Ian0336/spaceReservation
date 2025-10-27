@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { TimeSlotWithDetails } from "@/lib/api";
+import type { TimeSlotWithDetails } from "@/lib/type";
 
 type HourSlotsProps = {
   slots: TimeSlotWithDetails[] | null;

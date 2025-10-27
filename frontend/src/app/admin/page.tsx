@@ -14,15 +14,19 @@ import {
   ReservationStatus,
   SlotInfo,
   TimeSlotStatus,
-} from "./types";
-import { slotsAPI, reservationsAPI, TimeSlotWithDetails, ReservationSummary, APIError, TimeSlot } from "@/lib/api";
+  TimeSlotWithDetails,
+  ReservationSummary, 
+  TimeSlot,
+} from "@/lib/type";
+import { slotsAPI, reservationsAPI, APIError, } from "@/lib/api";
 import { toISODate, parseISODate, formatDate, formatDateHeading, formatHour, summarizeHours, coerceNotes } from "@/lib/utils";
+import { useLiff } from "@/store/LiffContext";
 
 const DISPLAY_TIMEZONE = "Asia/Taipei";
 
 // Default space ID (you may want to make this dynamic)
 const DEFAULT_SPACE_ID = 1;
-const DEFAULT_USER_ID = 1; // For creating reservations
+const DEFAULT_USER_ID = "demo-line-user"; // For creating reservations
 
 function buildSlots(
   slots: TimeSlotWithDetails[],
@@ -96,6 +100,7 @@ const legendItems: { status: TimeSlotStatus; label: string }[] = [
 ];
 
 export default function AdminPage() {
+  const { loading: liffLoading, backendToken } = useLiff();
   const [selectedDateIso, setSelectedDateIso] = useState<string>(() =>
     toISODate(new Date()),
   );
@@ -140,21 +145,26 @@ export default function AdminPage() {
         }),
       ]);
       const reservationsMap = new Map<string, ReservationSummary>();
-      (reservationsData as ReservationSummary[]).forEach((res) => {
-        reservationsMap.set(res.reservation_ref, res);
-      });
+      
+      if (reservationsData) {
+        (reservationsData as ReservationSummary[]).forEach((res) => {
+          reservationsMap.set(res.reservation_ref, res);
+        });
+      }
 
       const groupedSlots = new Map<string, TimeSlotWithDetails[]>();
-      (slotsData as TimeSlotWithDetails[]).forEach((slot) => {
-        const dateKey = slot.date_ymd?.slice(0, 10);
-        if (!dateKey) {
-          return;
-        }
-        if (!groupedSlots.has(dateKey)) {
-          groupedSlots.set(dateKey, []);
-        }
-        groupedSlots.get(dateKey)!.push(slot);
-      });
+      if (slotsData) {
+        (slotsData as TimeSlotWithDetails[]).forEach((slot) => {
+          const dateKey = slot.date_ymd?.slice(0, 10);
+          if (!dateKey) {
+            return;
+          }
+          if (!groupedSlots.has(dateKey)) {
+            groupedSlots.set(dateKey, []);
+          }
+          groupedSlots.get(dateKey)!.push(slot);
+        });
+      }
 
       setAllDateIsos(Array.from(groupedSlots.keys()));
 
@@ -188,9 +198,12 @@ export default function AdminPage() {
     }
   }, []);
 
+  // Only load slots after authentication is complete
   useEffect(() => {
-    loadSlots();
-  }, [loadSlots]);
+    if (!liffLoading && backendToken) {
+      loadSlots();
+    }
+  }, [liffLoading, backendToken, loadSlots]);
 
   useEffect(() => {
     if (availableDateIsos.length === 0) {

@@ -34,7 +34,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		ReservationRef string
 		SpaceID        int64
 		SpaceName      string
-		UserID         int64
+		UserID         string
 		UserName       string
 		UserEmail      string
 		UserPhone      *string
@@ -136,7 +136,7 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		ReservationRef string
 		SpaceID        int64
 		SpaceName      string
-		UserID         int64
+		UserID         string
 		UserName       string
 		UserEmail      string
 		UserPhone      *string
@@ -220,7 +220,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		utils.RespondError(w, http.StatusBadRequest, "space_id is required", nil)
 		return
 	}
-	if req.UserID == 0 {
+	if req.UserID == "" {
 		utils.RespondError(w, http.StatusBadRequest, "user_id is required", nil)
 		return
 	}
@@ -303,7 +303,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		ReservationRef string
 		SpaceID        int64
 		SpaceName      string
-		UserID         int64
+		UserID         string
 		UserName       string
 		UserEmail      string
 		UserPhone      *string
@@ -418,7 +418,7 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		ReservationRef string
 		SpaceID        int64
 		SpaceName      string
-		UserID         int64
+		UserID         string
 		UserName       string
 		UserEmail      string
 		UserPhone      *string

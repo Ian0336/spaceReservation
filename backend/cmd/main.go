@@ -43,39 +43,51 @@ func main() {
 	// Get GORM DB instance
 	gormDB := database.DB
 
+	// Auth endpoints
+	authHandler := handlers.NewAuthHandler(gormDB)
+	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST")
+
 	// Spaces endpoints
 	spacesHandler := handlers.NewSpacesHandler(gormDB)
-	api.HandleFunc("/spaces", spacesHandler.ListSpaces).Methods("GET")
-	api.HandleFunc("/spaces", spacesHandler.CreateSpace).Methods("POST")
-	api.HandleFunc("/spaces/{id}", spacesHandler.GetSpace).Methods("GET")
-	api.HandleFunc("/spaces/{id}", spacesHandler.UpdateSpace).Methods("PUT")
-	api.HandleFunc("/spaces/{id}", spacesHandler.DeleteSpace).Methods("DELETE")
+	spacesAPI := api.PathPrefix("/spaces").Subrouter()
+	spacesAPI.Use(authHandler.AuthMiddleware)
+	spacesAPI.HandleFunc("", spacesHandler.ListSpaces).Methods("GET")
+	spacesAPI.HandleFunc("", spacesHandler.CreateSpace).Methods("POST")
+	spacesAPI.HandleFunc("/{id}", spacesHandler.GetSpace).Methods("GET")
+	spacesAPI.HandleFunc("/{id}", spacesHandler.UpdateSpace).Methods("PUT")
+	spacesAPI.HandleFunc("/{id}", spacesHandler.DeleteSpace).Methods("DELETE")
 
 	// Users endpoints
 	usersHandler := handlers.NewUsersHandler(gormDB)
-	api.HandleFunc("/users", usersHandler.ListUsers).Methods("GET")
-	api.HandleFunc("/users", usersHandler.CreateUser).Methods("POST")
-	api.HandleFunc("/users/{id}", usersHandler.GetUser).Methods("GET")
-	api.HandleFunc("/users/{id}", usersHandler.UpdateUser).Methods("PUT")
-	api.HandleFunc("/users/{id}", usersHandler.DeleteUser).Methods("DELETE")
+	usersAPI := api.PathPrefix("/users").Subrouter()
+	usersAPI.Use(authHandler.AuthMiddleware)
+	usersAPI.HandleFunc("", usersHandler.ListUsers).Methods("GET")
+	usersAPI.HandleFunc("", usersHandler.CreateUser).Methods("POST")
+	usersAPI.HandleFunc("/{id}", usersHandler.GetUser).Methods("GET")
+	usersAPI.HandleFunc("/{id}", usersHandler.UpdateUser).Methods("PUT")
+	usersAPI.HandleFunc("/{id}", usersHandler.DeleteUser).Methods("DELETE")
 
 	// Time slots endpoints
 	slotsHandler := handlers.NewSlotsHandler(gormDB)
-	api.HandleFunc("/slots", slotsHandler.ListSlots).Methods("GET")
-	api.HandleFunc("/slots/batch", slotsHandler.CreateSlotsBatch).Methods("POST")
-	api.HandleFunc("/slots/batch", slotsHandler.BatchUpdateSlots).Methods("PUT")
-	api.HandleFunc("/slots/{id}", slotsHandler.GetSlot).Methods("GET")
-	api.HandleFunc("/slots/{id}", slotsHandler.UpdateSlot).Methods("PUT")
-	api.HandleFunc("/slots/{id}", slotsHandler.DeleteSlot).Methods("DELETE")
+	slotsAPI := api.PathPrefix("/slots").Subrouter()
+	slotsAPI.Use(authHandler.AuthMiddleware)
+	slotsAPI.HandleFunc("", slotsHandler.ListSlots).Methods("GET")
+	slotsAPI.HandleFunc("/batch", slotsHandler.CreateSlotsBatch).Methods("POST")
+	slotsAPI.HandleFunc("/batch", slotsHandler.BatchUpdateSlots).Methods("PUT")
+	slotsAPI.HandleFunc("/{id}", slotsHandler.GetSlot).Methods("GET")
+	slotsAPI.HandleFunc("/{id}", slotsHandler.UpdateSlot).Methods("PUT")
+	slotsAPI.HandleFunc("/{id}", slotsHandler.DeleteSlot).Methods("DELETE")
 
 	// Reservations endpoints
 	reservationsHandler := handlers.NewReservationsHandler(gormDB)
-	api.HandleFunc("/reservations", reservationsHandler.ListReservations).Methods("GET")
-	api.HandleFunc("/reservations", reservationsHandler.CreateReservation).Methods("POST")
-	api.HandleFunc("/reservations/release", reservationsHandler.ReleaseSlots).Methods("POST")
-	api.HandleFunc("/reservations/{ref}", reservationsHandler.GetReservation).Methods("GET")
-	api.HandleFunc("/reservations/{ref}", reservationsHandler.UpdateReservation).Methods("PUT")
-	api.HandleFunc("/reservations/{ref}", reservationsHandler.DeleteReservation).Methods("DELETE")
+	reservationsAPI := api.PathPrefix("/reservations").Subrouter()
+	reservationsAPI.Use(authHandler.AuthMiddleware)
+	reservationsAPI.HandleFunc("", reservationsHandler.ListReservations).Methods("GET")
+	reservationsAPI.HandleFunc("", reservationsHandler.CreateReservation).Methods("POST")
+	reservationsAPI.HandleFunc("/release", reservationsHandler.ReleaseSlots).Methods("POST")
+	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.GetReservation).Methods("GET")
+	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.UpdateReservation).Methods("PUT")
+	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.DeleteReservation).Methods("DELETE")
 
 	// Health check endpoint
 	router.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {

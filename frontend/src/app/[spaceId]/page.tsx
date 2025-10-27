@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import DaySelector from "../_components/DaySelector";
 import HourSlots from "./_components/HourSlots";
-import { spacesAPI, slotsAPI, reservationsAPI, usersAPI, type TimeSlotWithDetails, type Space } from "@/lib/api";
+import { spacesAPI, slotsAPI, reservationsAPI, usersAPI } from "@/lib/api";
+import { TimeSlotWithDetails, Space } from "@/lib/type";
 import { toISODate } from "@/lib/utils";
 import { toast } from "react-toastify";
+import { useLiff } from "@/store/LiffContext";
 
 
 function formatDateHeading(date: Date): string {
@@ -17,6 +19,7 @@ function formatDateHeading(date: Date): string {
 }
 
 export default function Home({ params }: { params: { spaceId: string } }) {
+  const { loading: liffLoading, backendToken } = useLiff();
   const [mounted, setMounted] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
@@ -94,7 +97,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   }, [mounted, isSpaceIdValid]);
 
   useEffect(() => {
-    if (!mounted || !isSpaceIdValid) {
+    if (!mounted || !isSpaceIdValid || liffLoading || !backendToken) {
       return;
     }
 
@@ -125,13 +128,13 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     return () => {
       cancelled = true;
     };
-  }, [mounted, isSpaceIdValid, spaceIdNumber]);
+  }, [mounted, isSpaceIdValid, spaceIdNumber, liffLoading, backendToken]);
 
   useEffect(() => {
-    if (mounted && isSpaceIdValid) {
+    if (mounted && isSpaceIdValid && !liffLoading && backendToken) {
       loadSlots(selectedDate);
     }
-  }, [selectedDate, mounted, isSpaceIdValid, loadSlots]);
+  }, [selectedDate, mounted, isSpaceIdValid, liffLoading, backendToken, loadSlots]);
 
   if (!mounted) {
     return <div>Loading...</div>;
@@ -161,14 +164,16 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     try {
       // Create a default user for demo purposes
       // In production, you'd use authenticated user
+      const demoUserId = "demo-line-user";
       const users = await usersAPI.list({ email: "demo@example.com" });
-      let userId: number;
+      let userId: string;
 
       if (users.length > 0) {
         userId = users[0].id;
       } else {
         // Create demo user
         const user = await usersAPI.create({
+          id: demoUserId,
           name: "Demo User",
           email: "demo@example.com",
           phone: "+886912345678",

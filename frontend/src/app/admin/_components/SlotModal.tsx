@@ -1,5 +1,5 @@
 import { FormEvent } from "react";
-import { ReservationFormState, SlotInfo, TimeSlotStatus } from "../types";
+import { ReservationFormState, SlotInfo, TimeSlotStatus } from "@/lib/type";
 import PortalModal from "../../_components/PortalModal";
 
 type SlotModalProps = {

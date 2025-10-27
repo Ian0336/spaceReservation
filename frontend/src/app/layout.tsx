@@ -4,6 +4,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "./globals.css";
 import GlobalSidebar from "./_components/GlobalSidebar";
+import { LiffProvider } from "@/store/LiffContext";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -32,7 +33,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <div className="relative h-[100dvh] max-w-md mx-auto flex flex-col">
-          {children}
+          <LiffProvider>{children}</LiffProvider>
           <GlobalSidebar />
         </div>
         <ToastContainer

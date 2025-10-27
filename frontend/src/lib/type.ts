@@ -1,0 +1,111 @@
+// Types matching backend models
+export interface Space {
+  id: number;
+  name: string;
+  timezone: string;
+  is_active: boolean;
+  address?: string;
+  capacity?: number;
+  meta?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  meta?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TimeSlot {
+  id: number;
+  space_id: number;
+  user_id?: string;
+  date_ymd: string;
+  hour_0_23: number;
+  timezone: string;
+  status: 'available' | 'reserved' | 'blocked';
+  reservation_ref?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TimeSlotWithDetails extends TimeSlot {
+  space_name?: string;
+  user_name?: string;
+  user_email?: string;
+  user_phone?: string;
+}
+
+export interface ReservationSummary {
+  reservation_ref: string;
+  space_id: number;
+  space_name: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  user_phone?: string;
+  date_ymd: string;
+  hours: number[];
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateSlotsRequest {
+  space_id: number;
+  date_ymd: string;
+  timezone?: string;
+  blocked_hours?: number[];
+}
+
+export interface CreateReservationRequest {
+  space_id: number;
+  user_id: string;
+  date_ymd: string;
+  hours: number[];
+  notes?: string;
+}
+
+export interface UpdateSlotRequest {
+  status?: 'available' | 'reserved' | 'blocked';
+  user_id?: string;
+  reservation_ref?: string;
+  notes?: string;
+}
+
+
+export type ReservationStatus = "confirmed" | "cancelled";
+
+export type TimeSlotStatus = "available" | "reserved" | "cancelled" | "blocked";
+
+export type Reservation = {
+  id: string;
+  space: string;
+  date: string; // ISO yyyy-mm-dd
+  hours: number[];
+  status: ReservationStatus;
+  contactName: string;
+  contactEmail: string;
+  notes?: string;
+};
+
+export type SlotInfo = {
+  hour: number;
+  status: TimeSlotStatus;
+  slotId?: number;
+  reservation?: Reservation;
+};
+
+export type ReservationFormState = {
+  space: string;
+  contactName: string;
+  contactEmail: string;
+  notes: string;
+  status: ReservationStatus;
+};
