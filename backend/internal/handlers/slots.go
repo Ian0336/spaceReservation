@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
@@ -28,14 +29,36 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 	dateYMD := r.URL.Query().Get("date_ymd")
 	status := r.URL.Query().Get("status")
 	userID := r.URL.Query().Get("user_id")
-	withDetails := r.URL.Query().Get("with_details") == "true"
+	withDetails := r.URL.Query().Get("with_details") == "false"
+
+	if spaceID == "" {
+		utils.RespondError(w, http.StatusBadRequest, "space_id is required", nil)
+		return
+	}
+
+	// if admin then return with details
+	thisUserID := r.Context().Value("userID").(string)
+	spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
+	if err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
+		return
+	}
+	log.Println("thisUserID", thisUserID)
+	log.Println("spaceIDInt", spaceIDInt)
+	log.Println("withDetails", withDetails)
+	if !utils.IsSpaceAdmin(h.DB, thisUserID, spaceIDInt) {
+		if withDetails {
+			utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+			return
+		}
+	}
 
 	if withDetails {
 		var slots []models.TimeSlotWithDetails
 		query := h.DB.Table("time_slots ts").
 			Select(`
 				ts.id, ts.space_id, ts.user_id, ts.date_ymd, ts.hour_0_23,
-				ts.timezone, ts.status, ts.reservation_ref, ts.notes,
+				ts.timezone, ts.status, ts.payment_status, ts.reservation_ref, ts.notes,
 				ts.created_at, ts.updated_at,
 				s.name as space_name,
 				u.name as user_name,
@@ -138,6 +161,12 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 		req.Timezone = "Asia/Taipei"
 	}
 
+	// Validate user is admin of the space
+	userID := r.Context().Value("userID").(string)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
+		return
+	}
+
 	// Check if space exists
 	var spaceCount int64
 	if err := h.DB.Model(&models.Space{}).Where("id = ?", req.SpaceID).Count(&spaceCount).Error; err != nil {
@@ -237,10 +266,19 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Validate user is admin of the space
+	userID := r.Context().Value("userID").(string)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, slot.SpaceID) {
+		return
+	}
+
 	// Build update map
 	updates := make(map[string]interface{})
 	if req.Status != nil {
 		updates["status"] = *req.Status
+	}
+	if req.PaymentStatus != nil {
+		updates["payment_status"] = *req.PaymentStatus
 	}
 	if req.UserID != nil {
 		if *req.UserID == "" {
@@ -298,10 +336,50 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Get userID from context
+	userID := r.Context().Value("userID").(string)
+	if userID == "" {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID is required", nil)
+		return
+	}
+
+	// Get all slots to verify they exist and check space admin permissions
+	var slots []models.TimeSlot
+	if err := h.DB.Where("id IN ?", req.SlotIDs).Find(&slots).Error; err != nil {
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query slots", err)
+		return
+	}
+
+	if len(slots) == 0 {
+		utils.RespondError(w, http.StatusNotFound, "No slots found with provided IDs", nil)
+		return
+	}
+
+	// Get unique space IDs from the slots
+	spaceIDsMap := make(map[int64]bool)
+	for _, slot := range slots {
+		spaceIDsMap[slot.SpaceID] = true
+	}
+
+	// Verify user is admin of all spaces involved
+	for spaceID := range spaceIDsMap {
+		if err := utils.ValidateSpaceAdmin(h.DB, userID, spaceID); err != nil {
+			if err == utils.ErrNotSpaceAdmin {
+				utils.RespondError(w, http.StatusForbidden, "User is not an admin of all spaces involved", nil)
+				return
+			}
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to validate admin status", err)
+			return
+		}
+	}
+
 	// Build update map
 	updates := make(map[string]interface{})
 	if req.Status != nil {
 		updates["status"] = *req.Status
+	}
+	if req.PaymentStatus != nil {
+		updates["payment_status"] = *req.PaymentStatus
 	}
 	if req.UserID != nil {
 		if *req.UserID == "" {

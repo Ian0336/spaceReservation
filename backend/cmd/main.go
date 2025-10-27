@@ -52,20 +52,20 @@ func main() {
 	spacesAPI := api.PathPrefix("/spaces").Subrouter()
 	spacesAPI.Use(authHandler.AuthMiddleware)
 	spacesAPI.HandleFunc("", spacesHandler.ListSpaces).Methods("GET")
-	spacesAPI.HandleFunc("", spacesHandler.CreateSpace).Methods("POST")
+	// spacesAPI.HandleFunc("", spacesHandler.CreateSpace).Methods("POST")
 	spacesAPI.HandleFunc("/{id}", spacesHandler.GetSpace).Methods("GET")
-	spacesAPI.HandleFunc("/{id}", spacesHandler.UpdateSpace).Methods("PUT")
-	spacesAPI.HandleFunc("/{id}", spacesHandler.DeleteSpace).Methods("DELETE")
+	// spacesAPI.HandleFunc("/{id}", spacesHandler.UpdateSpace).Methods("PUT")
+	// spacesAPI.HandleFunc("/{id}", spacesHandler.DeleteSpace).Methods("DELETE")
 
 	// Users endpoints
 	usersHandler := handlers.NewUsersHandler(gormDB)
 	usersAPI := api.PathPrefix("/users").Subrouter()
 	usersAPI.Use(authHandler.AuthMiddleware)
-	usersAPI.HandleFunc("", usersHandler.ListUsers).Methods("GET")
-	usersAPI.HandleFunc("", usersHandler.CreateUser).Methods("POST")
-	usersAPI.HandleFunc("/{id}", usersHandler.GetUser).Methods("GET")
-	usersAPI.HandleFunc("/{id}", usersHandler.UpdateUser).Methods("PUT")
-	usersAPI.HandleFunc("/{id}", usersHandler.DeleteUser).Methods("DELETE")
+	// usersAPI.HandleFunc("", usersHandler.ListUsers).Methods("GET")
+	// usersAPI.HandleFunc("", usersHandler.CreateUser).Methods("POST")
+	usersAPI.HandleFunc("/me", usersHandler.GetMe).Methods("GET")
+	// usersAPI.HandleFunc("/{id}", usersHandler.UpdateUser).Methods("PUT")
+	// usersAPI.HandleFunc("/{id}", usersHandler.DeleteUser).Methods("DELETE")
 
 	// Time slots endpoints
 	slotsHandler := handlers.NewSlotsHandler(gormDB)
@@ -73,10 +73,10 @@ func main() {
 	slotsAPI.Use(authHandler.AuthMiddleware)
 	slotsAPI.HandleFunc("", slotsHandler.ListSlots).Methods("GET")
 	slotsAPI.HandleFunc("/batch", slotsHandler.CreateSlotsBatch).Methods("POST")
-	slotsAPI.HandleFunc("/batch", slotsHandler.BatchUpdateSlots).Methods("PUT")
-	slotsAPI.HandleFunc("/{id}", slotsHandler.GetSlot).Methods("GET")
-	slotsAPI.HandleFunc("/{id}", slotsHandler.UpdateSlot).Methods("PUT")
-	slotsAPI.HandleFunc("/{id}", slotsHandler.DeleteSlot).Methods("DELETE")
+	slotsAPI.HandleFunc("/batch", slotsHandler.BatchUpdateSlots).Methods("PUT") // Batch update slots of the same space
+	// slotsAPI.HandleFunc("/{id}", slotsHandler.GetSlot).Methods("GET")
+	// slotsAPI.HandleFunc("/{id}", slotsHandler.UpdateSlot).Methods("PUT")
+	// slotsAPI.HandleFunc("/{id}", slotsHandler.DeleteSlot).Methods("DELETE")
 
 	// Reservations endpoints
 	reservationsHandler := handlers.NewReservationsHandler(gormDB)
@@ -85,7 +85,7 @@ func main() {
 	reservationsAPI.HandleFunc("", reservationsHandler.ListReservations).Methods("GET")
 	reservationsAPI.HandleFunc("", reservationsHandler.CreateReservation).Methods("POST")
 	reservationsAPI.HandleFunc("/release", reservationsHandler.ReleaseSlots).Methods("POST")
-	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.GetReservation).Methods("GET")
+	// reservationsAPI.HandleFunc("/{ref}", reservationsHandler.GetReservation).Methods("GET")
 	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.UpdateReservation).Methods("PUT")
 	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.DeleteReservation).Methods("DELETE")
 

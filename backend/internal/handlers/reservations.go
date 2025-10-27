@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
+	"strconv"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -43,6 +44,17 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		Notes          *string
 		CreatedAt      time.Time
 		UpdatedAt      time.Time
+	}
+
+	thisUserID := r.Context().Value("userID").(string)
+	spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
+	if err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
+		return
+	}
+	if !utils.IsSpaceAdmin(h.DB, thisUserID, spaceIDInt) && userID != thisUserID {
+		utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+		return
 	}
 
 	var rows []ReservationRow
@@ -386,6 +398,13 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// if user is not an admin of the space, return error
+	userID := r.Context().Value("userID").(string)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
+		// utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+		return
+	}
+
 	// Only notes can be updated for now
 	if req.Notes == nil {
 		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
@@ -496,6 +515,19 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	var req models.DeleteReservationRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
+		return
+	}
+
+	// if user is not an admin of the space, return error
+	userID := r.Context().Value("userID").(string)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
+		// utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+		return
+	}
+
 	// Release all slots (set to available, clear user_id, reservation_ref, notes)
 	result := h.DB.Model(&models.TimeSlot{}).
 		Where("reservation_ref = ?", ref).
@@ -537,6 +569,13 @@ func (h *ReservationsHandler) ReleaseSlots(w http.ResponseWriter, r *http.Reques
 	}
 	if len(req.Hours) == 0 {
 		utils.RespondError(w, http.StatusBadRequest, "hours is required and must not be empty", nil)
+		return
+	}
+
+	// if user is not an admin of the space, return error
+	userID := r.Context().Value("userID").(string)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
+		// utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
 		return
 	}
 

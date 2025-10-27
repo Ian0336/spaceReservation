@@ -140,7 +140,7 @@ export const usersAPI = {
 // Slots API
 export const slotsAPI = {
   list: (params?: {
-    space_id?: number;
+    space_id: number;
     date_ymd?: string;
     status?: string;
     user_id?: string;
@@ -184,11 +184,6 @@ export const slotsAPI = {
         body: JSON.stringify(data),
       }
     ),
-  
-  delete: (id: number) =>
-    fetchAPI<{ message: string }>(`/slots/${id}`, {
-      method: 'DELETE',
-    }),
 };
 
 // Reservations API
@@ -204,8 +199,8 @@ export const reservationsAPI = {
     );
   },
   
-  get: (ref: string) =>
-    fetchAPI<ReservationSummary>(`/reservations/${ref}`),
+  // get: (ref: string) =>
+  //   fetchAPI<ReservationSummary>(`/reservations/${ref}`),
   
   create: (data: CreateReservationRequest) =>
     fetchAPI<ReservationSummary>('/reservations', {
@@ -213,18 +208,19 @@ export const reservationsAPI = {
       body: JSON.stringify(data),
     }),
   
-  update: (ref: string, data: { notes?: string }) =>
+  update: (ref: string, data: { space_id: number; notes?: string }) =>
     fetchAPI<ReservationSummary>(`/reservations/${ref}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
   
-  delete: (ref: string) =>
+  delete: (ref: string, data: { space_id: number }) =>
     fetchAPI<{ message: string; slots_released: number }>(`/reservations/${ref}`, {
       method: 'DELETE',
+      body: JSON.stringify(data),
     }),
   
-  releaseSlots: (data: { reservation_ref: string; hours: number[] }) =>
+  releaseSlots: (data: { space_id: number; reservation_ref: string; hours: number[] }) =>
     fetchAPI<{ message: string; slots_released: number }>('/reservations/release', {
       method: 'POST',
       body: JSON.stringify(data),

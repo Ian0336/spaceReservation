@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import PortalModal from "../../_components/PortalModal";
+import PortalModal from "@/app/_components/PortalModal";
 
 type AddDateModalProps = {
   open: boolean;

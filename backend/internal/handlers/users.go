@@ -49,6 +49,10 @@ func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id := vars["id"]
 	if id == "" {
+		id = r.Context().Value("userID").(string)
+	}
+
+	if id == "" {
 		utils.RespondError(w, http.StatusBadRequest, "User ID is required", nil)
 		return
 	}
@@ -64,6 +68,15 @@ func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	utils.RespondJSON(w, http.StatusOK, user)
+}
+
+func (h *UsersHandler) GetMe(w http.ResponseWriter, r *http.Request) {
+	userID := r.Context().Value("userID").(string)
+	if userID == "" {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID is required", nil)
+		return
+	}
+	h.GetUser(w, r)
 }
 
 // CreateUser handles POST /api/users

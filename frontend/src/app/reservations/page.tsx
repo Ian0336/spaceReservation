@@ -10,6 +10,7 @@ import { useLiff } from "@/store/LiffContext";
 
 // Default user ID for demo (in production, use authenticated user)
 const DEFAULT_USER_ID = "demo-line-user";
+const DEFAULT_SPACE_ID = 1;
 
 export default function ReservationsPage() {
   const { loading: liffLoading, backendToken } = useLiff();
@@ -40,7 +41,9 @@ export default function ReservationsPage() {
     if (!confirm('確定要取消這個預約嗎？')) return;
 
     try {
-      await reservationsAPI.delete(reservationRef);
+      await reservationsAPI.delete(reservationRef, {
+        space_id: DEFAULT_SPACE_ID,
+      });
       await loadReservations();
     } catch (err: unknown) {
       toast.error(`取消失敗: ${(err as Error).message || 'Unknown error'}`);

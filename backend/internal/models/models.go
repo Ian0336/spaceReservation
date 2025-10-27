@@ -13,6 +13,17 @@ const (
 	SlotStatusBlocked   SlotStatus = "blocked"
 )
 
+// PaymentStatus represents the payment status of a reservation
+type PaymentStatus string
+
+const (
+	PaymentStatusPending   PaymentStatus = "pending"
+	PaymentStatusCompleted PaymentStatus = "completed"
+	PaymentStatusFailed    PaymentStatus = "failed"
+	PaymentStatusRefunded  PaymentStatus = "refunded"
+	PaymentStatusNA        PaymentStatus = "n/a" // Not applicable (e.g., for blocked slots)
+)
+
 // Space represents a reservable space
 type Space struct {
 	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
@@ -48,19 +59,39 @@ func (User) TableName() string {
 	return "users"
 }
 
+// SpaceAdmin represents the admin relationship between users and spaces
+type SpaceAdmin struct {
+	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
+	SpaceID   int64     `gorm:"not null;uniqueIndex:ux_space_admin,priority:1;index" json:"space_id"`
+	UserID    string    `gorm:"type:varchar(64);not null;uniqueIndex:ux_space_admin,priority:2;index" json:"user_id"`
+	Enabled   bool      `gorm:"not null;default:true" json:"enabled"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+
+	// Relations
+	Space *Space `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
+	User  *User  `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE" json:"-"`
+}
+
+// TableName specifies the table name for SpaceAdmin
+func (SpaceAdmin) TableName() string {
+	return "space_admins"
+}
+
 // TimeSlot represents a single hour slot for a space
 type TimeSlot struct {
-	ID             int64      `gorm:"primaryKey;autoIncrement" json:"id"`
-	SpaceID        int64      `gorm:"not null;index:idx_slots_space_day,priority:1;index:idx_slots_status_day,priority:2;uniqueIndex:ux_slot,priority:1" json:"space_id"`
-	UserID         *string    `gorm:"type:varchar(64);index" json:"user_id,omitempty"`
-	DateYMD        string     `gorm:"type:date;not null;index:idx_slots_space_day,priority:2;index:idx_slots_status_day,priority:3;uniqueIndex:ux_slot,priority:2" json:"date_ymd"`
-	Hour0_23       int        `gorm:"column:hour_0_23;type:smallint;not null;check:hour_0_23 >= 0 AND hour_0_23 <= 23;uniqueIndex:ux_slot,priority:3" json:"hour_0_23"`
-	Timezone       string     `gorm:"not null;default:Asia/Taipei" json:"timezone"`
-	Status         SlotStatus `gorm:"type:slot_status;not null;default:available;index:idx_slots_status_day,priority:1" json:"status"`
-	ReservationRef *string    `gorm:"index" json:"reservation_ref,omitempty"`
-	Notes          *string    `json:"notes,omitempty"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID             int64         `gorm:"primaryKey;autoIncrement" json:"id"`
+	SpaceID        int64         `gorm:"not null;index:idx_slots_space_day,priority:1;index:idx_slots_status_day,priority:2;uniqueIndex:ux_slot,priority:1" json:"space_id"`
+	UserID         *string       `gorm:"type:varchar(64);index" json:"user_id,omitempty"`
+	DateYMD        string        `gorm:"type:date;not null;index:idx_slots_space_day,priority:2;index:idx_slots_status_day,priority:3;uniqueIndex:ux_slot,priority:2" json:"date_ymd"`
+	Hour0_23       int           `gorm:"column:hour_0_23;type:smallint;not null;check:hour_0_23 >= 0 AND hour_0_23 <= 23;uniqueIndex:ux_slot,priority:3" json:"hour_0_23"`
+	Timezone       string        `gorm:"not null;default:Asia/Taipei" json:"timezone"`
+	Status         SlotStatus    `gorm:"type:slot_status;not null;default:available;index:idx_slots_status_day,priority:1" json:"status"`
+	PaymentStatus  PaymentStatus `gorm:"type:payment_status;not null;default:n/a;index" json:"payment_status"`
+	ReservationRef *string       `gorm:"index" json:"reservation_ref,omitempty"`
+	Notes          *string       `json:"notes,omitempty"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
 
 	// Relations
 	Space *Space `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
@@ -148,6 +179,8 @@ type CreateSlotsRequest struct {
 // UpdateSlotRequest for updating a single slot
 type UpdateSlotRequest struct {
 	Status         *string `json:"status,omitempty"`
+	SpaceID        int64   `json:"space_id,omitempty"`
+	PaymentStatus  *string `json:"payment_status,omitempty"`
 	UserID         *string `json:"user_id,omitempty"`
 	ReservationRef *string `json:"reservation_ref,omitempty"`
 	Notes          *string `json:"notes,omitempty"`
@@ -164,11 +197,18 @@ type CreateReservationRequest struct {
 
 // UpdateReservationRequest for updating reservation details
 type UpdateReservationRequest struct {
-	Notes *string `json:"notes,omitempty"`
+	SpaceID int64   `json:"space_id"`
+	Notes   *string `json:"notes,omitempty"`
+}
+
+// DeleteReservationRequest for deleting a reservation
+type DeleteReservationRequest struct {
+	SpaceID int64 `json:"space_id"`
 }
 
 // ReleaseSlotRequest for releasing specific hours from a reservation
 type ReleaseSlotRequest struct {
+	SpaceID        int64  `json:"space_id"`
 	ReservationRef string `json:"reservation_ref"`
 	Hours          []int  `json:"hours"`
 }
@@ -176,7 +216,9 @@ type ReleaseSlotRequest struct {
 // BatchUpdateSlotsRequest for updating multiple slots at once
 type BatchUpdateSlotsRequest struct {
 	SlotIDs        []int64 `json:"slot_ids"`
+	SpaceID        int64   `json:"space_id,omitempty"`
 	Status         *string `json:"status,omitempty"`
+	PaymentStatus  *string `json:"payment_status,omitempty"`
 	UserID         *string `json:"user_id,omitempty"`
 	ReservationRef *string `json:"reservation_ref,omitempty"`
 	Notes          *string `json:"notes,omitempty"`
@@ -185,4 +227,18 @@ type BatchUpdateSlotsRequest struct {
 // LoginRequest for login
 type LoginRequest struct {
 	Token string `json:"token"`
+}
+
+// CreateSpaceAdminRequest for adding an admin to a space
+type CreateSpaceAdminRequest struct {
+	SpaceID int64  `json:"space_id"`
+	UserID  string `json:"user_id"`
+}
+
+// SpaceAdminWithDetails includes user and space information
+type SpaceAdminWithDetails struct {
+	SpaceAdmin
+	SpaceName *string `json:"space_name,omitempty"`
+	UserName  *string `json:"user_name,omitempty"`
+	UserEmail *string `json:"user_email,omitempty"`
 }

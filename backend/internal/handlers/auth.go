@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -63,8 +64,8 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 
 		// Optional: Add user ID to request context for later use
 		fmt.Printf("Authenticated request for user: %s\n", userID)
-
-		next.ServeHTTP(w, r)
+		ctx := context.WithValue(r.Context(), "userID", userID)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

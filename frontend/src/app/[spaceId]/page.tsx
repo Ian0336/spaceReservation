@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import DaySelector from "../_components/DaySelector";
 import HourSlots from "./_components/HourSlots";
-import { spacesAPI, slotsAPI, reservationsAPI, usersAPI } from "@/lib/api";
+import { spacesAPI, slotsAPI, reservationsAPI } from "@/lib/api";
 import { TimeSlotWithDetails, Space } from "@/lib/type";
 import { toISODate } from "@/lib/utils";
 import { toast } from "react-toastify";
@@ -58,6 +58,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         space_id: spaceIdNumber,
         date_ymd: dateYmd,
       });
+      console.log('slots', slots);
 
       const slotList = slots as TimeSlotWithDetails[];
       const hasSlots = slotList.length > 0;
@@ -164,27 +165,27 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     try {
       // Create a default user for demo purposes
       // In production, you'd use authenticated user
-      const demoUserId = "demo-line-user";
-      const users = await usersAPI.list({ email: "demo@example.com" });
-      let userId: string;
+      // const demoUserId = "demo-line-user";
+      // const users = await usersAPI.list({ email: "demo@example.com" });
+      // let userId: string;
 
-      if (users.length > 0) {
-        userId = users[0].id;
-      } else {
-        // Create demo user
-        const user = await usersAPI.create({
-          id: demoUserId,
-          name: "Demo User",
-          email: "demo@example.com",
-          phone: "+886912345678",
-        });
-        userId = user.id;
-      }
+      // if (users.length > 0) {
+      //   userId = users[0].id;
+      // } else {
+      //   // Create demo user
+      //   const user = await usersAPI.create({
+      //     id: demoUserId,
+      //     name: "Demo User",
+      //     email: "demo@example.com",
+      //     phone: "+886912345678",
+      //   });
+      //   userId = user.id;
+      // }
 
       // Create reservation
       await reservationsAPI.create({
         space_id: spaceIdNumber,
-        user_id: userId,
+        user_id: "Ucd5735e0fc44a4a972be7d47d9e732b0",
         date_ymd: toISODate(selectedDate),
         hours: selectedHours,
         notes: "Web reservation",

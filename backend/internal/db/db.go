@@ -60,13 +60,26 @@ func (db *DB) InitSchema() error {
 		END $$;
 	`).Error
 	if err != nil {
-		return fmt.Errorf("failed to create enum type: %w", err)
+		return fmt.Errorf("failed to create slot_status enum type: %w", err)
+	}
+
+	// Create payment_status enum type if it doesn't exist
+	err = db.Exec(`
+		DO $$ BEGIN
+			CREATE TYPE payment_status AS ENUM ('pending','completed','failed','refunded','n/a');
+		EXCEPTION
+			WHEN duplicate_object THEN null;
+		END $$;
+	`).Error
+	if err != nil {
+		return fmt.Errorf("failed to create payment_status enum type: %w", err)
 	}
 
 	// Run auto-migration for all models
 	err = db.AutoMigrate(
 		&models.Space{},
 		&models.User{},
+		&models.SpaceAdmin{},
 		&models.TimeSlot{},
 	)
 	if err != nil {

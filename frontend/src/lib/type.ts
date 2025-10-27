@@ -74,6 +74,8 @@ export interface CreateReservationRequest {
 
 export interface UpdateSlotRequest {
   status?: 'available' | 'reserved' | 'blocked';
+  payment_status?: 'pending' | 'completed' | 'failed' | 'refunded' | 'n/a';
+  space_id: number;
   user_id?: string;
   reservation_ref?: string;
   notes?: string;

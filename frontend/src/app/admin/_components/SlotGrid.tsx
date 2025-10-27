@@ -1,4 +1,4 @@
-import { SlotInfo, TimeSlotStatus } from "../types";
+import { SlotInfo, TimeSlotStatus } from "@/lib/type";
 
 type SlotGridProps = {
   slots: SlotInfo[];

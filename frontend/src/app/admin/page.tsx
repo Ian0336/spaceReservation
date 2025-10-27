@@ -299,6 +299,7 @@ export default function AdminPage() {
 
     try {
       await reservationsAPI.update(selectedReservation.id, {
+        space_id: DEFAULT_SPACE_ID,
         notes: coerceNotes(formState.notes),
       });
       
@@ -321,6 +322,7 @@ export default function AdminPage() {
       await reservationsAPI.releaseSlots({
         reservation_ref: selectedReservation.id,
         hours: [activeHour],
+        space_id: DEFAULT_SPACE_ID,
       });
       
       // Reload slots
@@ -345,7 +347,9 @@ export default function AdminPage() {
     }
 
     try {
-      await reservationsAPI.delete(selectedReservation.id);
+      await reservationsAPI.delete(selectedReservation.id, {
+        space_id: DEFAULT_SPACE_ID,
+      });
       await loadSlots();
       handleCloseModal();
       setSelectedHours([]);
@@ -397,7 +401,7 @@ export default function AdminPage() {
       const newStatus = currentSlot.status === "blocked" ? "available" : "blocked";
 
       if (currentSlot.slotId) {
-        await slotsAPI.update(currentSlot.slotId, { status: newStatus });
+        await slotsAPI.update(currentSlot.slotId, { status: newStatus, space_id: DEFAULT_SPACE_ID });
       } else {
         const slotsData = await slotsAPI.list({
           space_id: DEFAULT_SPACE_ID,
@@ -410,7 +414,7 @@ export default function AdminPage() {
         if (!slot) {
           return;
         }
-        await slotsAPI.update(slot.id, { status: newStatus });
+        await slotsAPI.update(slot.id, { status: newStatus, space_id: DEFAULT_SPACE_ID });
       }
 
       await loadSlots();
@@ -442,6 +446,7 @@ export default function AdminPage() {
       await slotsAPI.batchUpdate({
         slot_ids: slotIds,
         status,
+        space_id: DEFAULT_SPACE_ID,
       });
       await loadSlots();
       setSelectedHours([]);
