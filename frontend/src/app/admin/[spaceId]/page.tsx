@@ -88,24 +88,31 @@ const palette: Record<TimeSlotStatus, string> = {
     "border-border bg-card text-foreground",
   reserved:
     "border-accent bg-accent text-accent-foreground",
+  paid:
+    "border-accent bg-accent text-accent-foreground border-green-500",
   cancelled:
     "border-destructive bg-destructive text-destructive-foreground",
   blocked:
     "border-popover bg-popover text-popover-foreground opacity-80",
+  
 };
 
 const statusLabel: Record<TimeSlotStatus, string> = {
   available: "可預約",
   reserved: "已預約",
+  paid: "已付款",
   cancelled: "已取消",
   blocked: "暫停使用",
+  
 };
 
 const legendItems: { status: TimeSlotStatus; label: string }[] = [
   { status: "available", label: "可預約" },
   { status: "reserved", label: "已預約" },
+  { status: "paid", label: "已付款" },
   { status: "cancelled", label: "已取消" },
   { status: "blocked", label: "暫停使用" },
+  
 ];
 
 export default function AdminPage({ params }: { params: { spaceId: string } }) {

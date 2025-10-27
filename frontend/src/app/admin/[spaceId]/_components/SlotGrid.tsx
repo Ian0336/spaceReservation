@@ -41,7 +41,7 @@ export default function SlotGrid({
             "focus-visible:outline-none",
             "focus-visible:ring-2",
             "focus-visible:ring-primary",
-            palette[slot.status],
+            palette[slot.paymentStatus == "completed" ? "paid" : slot.status],
             hasReservation ? "cursor-pointer" : "cursor-pointer",
           ];
 

@@ -88,7 +88,7 @@ export interface UpdateSlotRequest {
 
 export type ReservationStatus = "confirmed" | "cancelled";
 
-export type TimeSlotStatus = "available" | "reserved" | "cancelled" | "blocked";
+export type TimeSlotStatus = "available" | "reserved" | "cancelled" | "blocked" | "paid";
 
 export type Reservation = {
   id: string;

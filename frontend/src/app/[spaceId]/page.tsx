@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import DaySelector from "../_components/DaySelector";
 import HourSlots from "./_components/HourSlots";
+import ConfirmModal from "./_components/ConfirmModal";
 import { spacesAPI, slotsAPI, reservationsAPI, usersAPI } from "@/lib/api";
 import { TimeSlotWithDetails, Space } from "@/lib/type";
 import { toISODate } from "@/lib/utils";
@@ -30,6 +31,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const { spaceId } = params;
 
@@ -173,22 +175,36 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   const hasSlots = Array.isArray(slots) && slots.length > 0;
   const canInteractWithSlots = hasSlots && !slotLoadError;
 
-  const handleReserve = async () => {
+  const handleReserve = () => {
+    if (selectedHours.length === 0 || !isSpaceIdValid || !canInteractWithSlots) return;
+    
+    // Check user info before showing modal
+    if (!userId || !user) {
+      toast.error("User ID is required");
+      return;
+    }
+    
+    if (user?.email == undefined  || user?.phone == undefined || user?.email == "" || user?.phone == "") {
+      toast.error("User email and phone are required");
+      router.push(`/profile`);
+      return;
+    }
+
+    // Show confirmation modal
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirm = async () => {
     if (selectedHours.length === 0 || !isSpaceIdValid || !canInteractWithSlots) return;
     
     setCreating(true);
 
     try {
-      if (!userId || !user) {
+      if (!userId) {
         toast.error("User ID is required");
         return;
       }
-      console.log('user', user);
-      if (user?.email == undefined  || user?.phone == undefined || user?.email == "" || user?.phone == "") {
-        toast.error("User email and phone are required");
-        router.push(`/profile`);
-        return;
-      }
+
       // Create reservation
       await reservationsAPI.create({
         space_id: spaceIdNumber,
@@ -198,7 +214,8 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         notes: "Web reservation",
       });
 
-      // Success! Reload slots and clear selection
+      // Success! Close modal, reload slots and clear selection
+      setShowConfirmModal(false);
       await loadSlots(selectedDate);
       setSelectedHours([]);
       toast.success(`成功預約 ${selectedHours.length} 個時段！`);
@@ -208,6 +225,14 @@ export default function Home({ params }: { params: { spaceId: string } }) {
       setCreating(false);
     }
   };
+
+  const handleCancelReservation = () => {
+    setShowConfirmModal(false);
+  };
+
+  if (!user) {
+    return <div className="flex flex-col bg-background text-foreground h-full items-center justify-center">Loading...</div>;
+  }
 
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
@@ -282,6 +307,22 @@ export default function Home({ params }: { params: { spaceId: string } }) {
           </div>
         </div>
       </div>
+
+      <ConfirmModal
+        user={user}
+        open={showConfirmModal}
+        spaceName={spaceInfo?.name || "Space"}
+        date={new Intl.DateTimeFormat("zh-TW", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+          weekday: "long",
+        }).format(selectedDate)}
+        selectedHours={selectedHours}
+        onConfirm={handleConfirm}
+        onCancel={handleCancelReservation}
+        loading={creating}
+      />
     </div>
   );
 }
