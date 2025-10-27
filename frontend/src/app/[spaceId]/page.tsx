@@ -21,7 +21,7 @@ function formatDateHeading(date: Date): string {
 export default function Home({ params }: { params: { spaceId: string } }) {
   const router = useRouter();
 
-  const { loading: liffLoading, backendToken } = useLiff();
+  const { loading: liffLoading, userId } = useLiff();
   const [mounted, setMounted] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
@@ -101,7 +101,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
   }, [mounted, isSpaceIdValid]);
 
   useEffect(() => {
-    if (!mounted || !isSpaceIdValid || liffLoading || !backendToken) {
+    if (!mounted || !isSpaceIdValid || liffLoading || !userId) {
       return;
     }
 
@@ -146,13 +146,13 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     return () => {
       cancelled = true;
     };
-  }, [mounted, isSpaceIdValid, spaceIdNumber, liffLoading, backendToken]);
+  }, [mounted, isSpaceIdValid, spaceIdNumber, liffLoading, userId]);
 
   useEffect(() => {
-    if (mounted && isSpaceIdValid && !liffLoading && backendToken) {
+    if (mounted && isSpaceIdValid && !liffLoading && userId) {
       loadSlots(selectedDate);
     }
-  }, [selectedDate, mounted, isSpaceIdValid, liffLoading, backendToken, loadSlots]);
+  }, [selectedDate, mounted, isSpaceIdValid, liffLoading, userId, loadSlots]);
 
   if (!mounted) {
     return <div className="flex flex-col bg-background text-foreground h-full items-center justify-center">Loading...</div>;
@@ -180,29 +180,15 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     setCreating(true);
 
     try {
-      // Create a default user for demo purposes
-      // In production, you'd use authenticated user
-      const demoUserId = "Ucd5735e0fc44a4a972be7d47d9e732b0";
-      // const users = await usersAPI.list({ email: "demo@example.com" });
-      // let userId: string;
-
-      // if (users.length > 0) {
-      //   userId = users[0].id;
-      // } else {
-      //   // Create demo user
-      //   const user = await usersAPI.create({
-      //     id: demoUserId,
-      //     name: "Demo User",
-      //     email: "demo@example.com",
-      //     phone: "+886912345678",
-      //   });
-      //   userId = user.id;
-      // }
+      if (!userId) {
+        toast.error("User ID is required");
+        return;
+      }
 
       // Create reservation
       await reservationsAPI.create({
         space_id: spaceIdNumber,
-        user_id: demoUserId,
+        user_id: userId,
         date_ymd: toISODate(selectedDate),
         hours: selectedHours,
         notes: "Web reservation",

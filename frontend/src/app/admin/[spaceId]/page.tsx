@@ -24,8 +24,6 @@ import { useLiff } from "@/store/LiffContext";
 
 const DISPLAY_TIMEZONE = "Asia/Taipei";
 
-// Default space ID (you may want to make this dynamic)
-const DEFAULT_USER_ID = "Ucd5735e0fc44a4a972be7d47d9e732b0"; // For creating reservations
 
 function buildSlots(
   slots: TimeSlotWithDetails[],
@@ -106,7 +104,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
   }, [spaceId]);
   console.log('spaceId', spaceIdNumber, spaceId);
 
-  const { loading: liffLoading, backendToken } = useLiff();
+  const { loading: liffLoading, userId } = useLiff();
   const [selectedDateIso, setSelectedDateIso] = useState<string>(() =>
     toISODate(new Date()),
   );
@@ -206,10 +204,10 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
 
   // Only load slots after authentication is complete
   useEffect(() => {
-    if (!liffLoading && backendToken) {
+    if (!liffLoading && userId) {
       loadSlots();
     }
-  }, [liffLoading, backendToken, loadSlots]);
+  }, [liffLoading, userId, loadSlots]);
 
   useEffect(() => {
     if (availableDateIsos.length === 0) {
@@ -373,11 +371,13 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     }
 
     try {
-      // For demo, we'll use a default user ID
-      // In production, you'd get this from authentication
+      if (!userId) {
+        toast.error("User ID is required");
+        return;
+      }
       await reservationsAPI.create({
         space_id: spaceIdNumber,
-        user_id: DEFAULT_USER_ID,
+        user_id: userId,
         date_ymd: selectedDateIso,
         hours: [activeHour],
         notes: coerceNotes(formState.notes),

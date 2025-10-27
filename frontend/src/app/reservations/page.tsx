@@ -9,24 +9,26 @@ import Link from "next/link";
 import { useLiff } from "@/store/LiffContext";
 
 // Default user ID for demo (in production, use authenticated user)
-const DEFAULT_USER_ID = "Ucd5735e0fc44a4a972be7d47d9e732b0";
 
 export default function ReservationsPage() {
-  const { loading: liffLoading, backendToken } = useLiff();
+  const { loading: liffLoading, userId } = useLiff();
   const [reservations, setReservations] = useState<ReservationSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!liffLoading && backendToken) {
+    if (!liffLoading && userId) {
       loadReservations();
     }
-  }, [liffLoading, backendToken]);
+  }, [liffLoading, userId]);
 
   const loadReservations = async () => {
     setLoading(true);
-    
+    if (!userId) {
+      toast.error("User ID is required");
+      return;
+    }
     try {
-      const data = await reservationsAPI.list({ user_id: DEFAULT_USER_ID });
+      const data = await reservationsAPI.list({ user_id: userId });
       setReservations(data);
     } catch (err: unknown) {
       toast.error((err as Error).message || '載入預約失敗');

@@ -2,14 +2,14 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import liff, { initLiff } from "@/lib/liff";
-import { setAccessToken, loginAPI } from "@/lib/api";
+import { loginAPI, setAccessToken } from "@/lib/api";
 
 interface LiffContextType {
   isLoggedIn: boolean;
   profile: unknown | null;
   loading: boolean;
   token: string | null;
-  backendToken: string | null;
+  userId: string | null;
 }
 
 const LiffContext = createContext<LiffContextType>({
@@ -17,7 +17,7 @@ const LiffContext = createContext<LiffContextType>({
   profile: null,
   loading: true,
   token: null,
-  backendToken: null,
+  userId: null,
 });
 
 export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
@@ -25,7 +25,7 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
-  const [backendToken, setBackendToken] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
     const setup = async () => {
@@ -41,10 +41,10 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
         try {
           const response = await loginAPI.login(lineToken);
           const backendAccessToken = response.token;
-          setBackendToken(backendAccessToken);
-          
-          // Set the backend token for all subsequent API calls
           setAccessToken(backendAccessToken);
+          setToken(backendAccessToken);
+          setUserId(response.user.id);          
+          // Set the backend token for all subsequent API calls
           console.log("Backend authenticated successfully");
           console.log("User:", response.user);
           console.log("Backend token:", backendAccessToken);
@@ -58,7 +58,7 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   return (
-    <LiffContext.Provider value={{ isLoggedIn, profile, loading, token, backendToken }}>
+    <LiffContext.Provider value={{ isLoggedIn, profile, loading, token, userId }}>
       {children}
     </LiffContext.Provider>
   );

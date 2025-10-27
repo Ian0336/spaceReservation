@@ -8,12 +8,12 @@ import { Space } from "@/lib/type";
 import { useLiff } from "@/store/LiffContext";
 
 export default function Home() {
-  const { loading: liffLoading, backendToken } = useLiff();
+  const { loading: liffLoading, userId } = useLiff();
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!liffLoading && backendToken) {
+    if (!liffLoading && userId) {
       let cancelled = false;
 
       const loadSpaces = async () => {
@@ -42,7 +42,7 @@ export default function Home() {
         cancelled = true;
       };
     }
-  }, [liffLoading, backendToken]);
+  }, [liffLoading, userId]);
 
   return (
     <div className="flex flex-col bg-background text-foreground min-h-screen">
