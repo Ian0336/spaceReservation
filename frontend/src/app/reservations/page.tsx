@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-toastify";
 import { reservationsAPI } from "@/lib/api";
 import {ReservationSummary} from "@/lib/type";
@@ -15,13 +15,8 @@ export default function ReservationsPage() {
   const [reservations, setReservations] = useState<ReservationSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!liffLoading && userId) {
-      loadReservations();
-    }
-  }, [liffLoading, userId]);
 
-  const loadReservations = async () => {
+  const loadReservations = useCallback(async () => {
     setLoading(true);
     if (!userId) {
       toast.error("User ID is required");
@@ -36,7 +31,14 @@ export default function ReservationsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
+  useEffect(() => {
+    if (!liffLoading && userId) {
+      loadReservations();
+    }
+  }, [liffLoading, loadReservations, userId]);
+
+  
 
   const handleCancelReservation = async (reservation: ReservationSummary) => {
     if (!confirm('確定要取消這個預約嗎？')) return;

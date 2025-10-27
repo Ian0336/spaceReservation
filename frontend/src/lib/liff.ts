@@ -8,8 +8,6 @@ export async function initLiff() {
     if (!liff.isLoggedIn()) {
       liff.login({ redirectUri: window.location.href });
     } else {
-      const profile = await liff.getProfile();
-      console.log("User profile:", profile);
 
       const token = liff.getAccessToken();
       if (!token) {

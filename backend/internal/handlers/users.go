@@ -49,12 +49,18 @@ func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id := vars["id"]
+	userID := r.Context().Value("userID").(string)
 	if id == "" {
 		id = r.Context().Value("userID").(string)
 	}
 
 	if id == "" {
 		utils.RespondError(w, http.StatusBadRequest, "User ID is required", nil)
+		return
+	}
+
+	if id != userID {
+		utils.RespondError(w, http.StatusForbidden, "You are not allowed to get this user", nil)
 		return
 	}
 
@@ -118,15 +124,14 @@ func (h *UsersHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		utils.RespondError(w, http.StatusBadRequest, "Name is required", nil)
 		return
 	}
-	if req.Email == "" {
-		utils.RespondError(w, http.StatusBadRequest, "Email is required", nil)
-		return
-	}
 
 	user := models.User{
-		ID:    req.ID,
-		Name:  req.Name,
-		Email: req.Email,
+		ID:   req.ID,
+		Name: req.Name,
+	}
+
+	if req.Email != "" {
+		user.Email = &req.Email
 	}
 
 	if req.Phone != "" {
@@ -155,6 +160,13 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// if user is not the same as the user ID, return error
+	userID := r.Context().Value("userID").(string)
+	if userID != id {
+		utils.RespondError(w, http.StatusForbidden, "You are not allowed to update this user", nil)
+		return
+	}
+
 	var req models.UpdateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
@@ -178,9 +190,19 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		updates["name"] = *req.Name
 	}
 	if req.Email != nil {
+		// check it a valid email
+		if !utils.IsValidEmail(*req.Email) {
+			utils.RespondError(w, http.StatusBadRequest, "Invalid email", nil)
+			return
+		}
 		updates["email"] = *req.Email
 	}
 	if req.Phone != nil {
+		// check it a valid phone number
+		if !utils.IsValidPhoneNumber(*req.Phone) {
+			utils.RespondError(w, http.StatusBadRequest, "Invalid phone number", nil)
+			return
+		}
 		updates["phone"] = *req.Phone
 	}
 	if req.Meta != nil {

@@ -247,6 +247,17 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// Check if user has email and phone
+	user := models.User{}
+	if err := h.DB.First(&user, "id = ?", req.UserID).Error; err != nil {
+		utils.RespondError(w, http.StatusNotFound, "User not found", nil)
+		return
+	}
+	if user.Email == nil || user.Phone == nil {
+		utils.RespondError(w, http.StatusBadRequest, "User email and phone are required", nil)
+		return
+	}
+
 	// Validate hours are in range
 	for _, hour := range req.Hours {
 		if hour < 0 || hour > 23 {
@@ -285,6 +296,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		// Update slots to reserved status
 		updates := map[string]interface{}{
 			"status":          models.SlotStatusReserved,
+			"payment_status":  models.PaymentStatusPending,
 			"user_id":         req.UserID,
 			"reservation_ref": reservationRef,
 		}
@@ -419,10 +431,17 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 	} else {
 		notes = *req.Notes
 	}
+	var paymentStatus interface{}
+	if *req.PaymentStatus == "" {
+		paymentStatus = nil
+	} else {
+		paymentStatus = *req.PaymentStatus
+	}
 
 	result := h.DB.Model(&models.TimeSlot{}).
 		Where("reservation_ref = ?", ref).
-		Update("notes", notes)
+		Update("notes", notes).
+		Update("payment_status", paymentStatus)
 
 	if result.Error != nil {
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to update reservation", result.Error)

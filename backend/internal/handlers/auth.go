@@ -104,7 +104,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		user = models.User{
 			ID:         userProfile.UserID,
 			Name:       userProfile.DisplayName,
-			Email:      userProfile.UserID + "@line.me", // Use LINE UserID as email
 			PictureURL: &userProfile.PictureURL,
 		}
 		if err := h.DB.Create(&user).Error; err != nil {

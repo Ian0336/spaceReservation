@@ -17,9 +17,12 @@ export interface User {
   email: string;
   phone?: string;
   meta?: string;
+  picture_url?: string;
   created_at: string;
   updated_at: string;
 }
+
+export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded' | 'n/a';
 
 export interface TimeSlot {
   id: number;
@@ -29,6 +32,7 @@ export interface TimeSlot {
   hour_0_23: number;
   timezone: string;
   status: 'available' | 'reserved' | 'blocked';
+  payment_status: PaymentStatus;
   reservation_ref?: string;
   notes?: string;
   created_at: string;
@@ -74,7 +78,7 @@ export interface CreateReservationRequest {
 
 export interface UpdateSlotRequest {
   status?: 'available' | 'reserved' | 'blocked';
-  payment_status?: 'pending' | 'completed' | 'failed' | 'refunded' | 'n/a';
+  payment_status?: PaymentStatus;
   space_id: number;
   user_id?: string;
   reservation_ref?: string;
@@ -92,6 +96,7 @@ export type Reservation = {
   date: string; // ISO yyyy-mm-dd
   hours: number[];
   status: ReservationStatus;
+  paymentStatus?: PaymentStatus;
   contactName: string;
   contactEmail: string;
   notes?: string;
@@ -100,6 +105,7 @@ export type Reservation = {
 export type SlotInfo = {
   hour: number;
   status: TimeSlotStatus;
+  paymentStatus?: PaymentStatus;
   slotId?: number;
   reservation?: Reservation;
 };
@@ -110,4 +116,5 @@ export type ReservationFormState = {
   contactEmail: string;
   notes: string;
   status: ReservationStatus;
+  paymentStatus?: PaymentStatus;
 };

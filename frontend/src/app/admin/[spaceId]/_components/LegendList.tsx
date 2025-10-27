@@ -1,4 +1,4 @@
-import { TimeSlotStatus } from "../types";
+import { TimeSlotStatus } from "@/lib/type";
 
 type LegendItem = {
   status: TimeSlotStatus;

@@ -21,7 +21,7 @@ function formatDateHeading(date: Date): string {
 export default function Home({ params }: { params: { spaceId: string } }) {
   const router = useRouter();
 
-  const { loading: liffLoading, userId } = useLiff();
+  const { loading: liffLoading, userId, user } = useLiff();
   const [mounted, setMounted] = useState(false);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [selectedHours, setSelectedHours] = useState<number[]>([]);
@@ -61,7 +61,6 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         space_id: spaceIdNumber,
         date_ymd: dateYmd,
       });
-      console.log('slots', slots);
 
       const slotList = slots as TimeSlotWithDetails[];
       const hasSlots = slotList.length > 0;
@@ -180,11 +179,16 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     setCreating(true);
 
     try {
-      if (!userId) {
+      if (!userId || !user) {
         toast.error("User ID is required");
         return;
       }
-
+      console.log('user', user);
+      if (user?.email == undefined  || user?.phone == undefined || user?.email == "" || user?.phone == "") {
+        toast.error("User email and phone are required");
+        router.push(`/profile`);
+        return;
+      }
       // Create reservation
       await reservationsAPI.create({
         space_id: spaceIdNumber,
@@ -197,7 +201,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
       // Success! Reload slots and clear selection
       await loadSlots(selectedDate);
       setSelectedHours([]);
-      alert(`成功預約 ${selectedHours.length} 個時段！`);
+      toast.success(`成功預約 ${selectedHours.length} 個時段！`);
     } catch (err: unknown) {
       toast.error((err as Error).message || 'Failed to create reservation');
     } finally {

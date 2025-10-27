@@ -43,11 +43,11 @@
 - [x] Authentication & Authorization
   - [x] Login with Liff
   - [x] User authentication (session-based access token by backend)
-  - [ ] Role-based access control (admin vs regular user)
+  - [x] Role-based access control (admin vs regular user)
   - [ ] Protected admin endpoints
 
-- [ ] add new slot payment status "pending" | "completed" | "failed" | "refunded" | "n/a"
-- [ ] let user to type their info in the slot modal
+- [x] add new slot payment status "pending" | "completed" | "failed" | "refunded" | "n/a"
+- [x] let user to type their info in the slot modal
 
 - [ ] backend space add forbidden users and host users
 

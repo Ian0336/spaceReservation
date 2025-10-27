@@ -41,7 +41,12 @@ function buildSlots(
     }
 
     if (slot.status === "blocked") {
-      return { hour, status: "blocked" as TimeSlotStatus, slotId: slot.id };
+      return { 
+        hour, 
+        status: "blocked" as TimeSlotStatus, 
+        slotId: slot.id,
+        paymentStatus: slot.payment_status,
+      };
     }
 
     if (slot.status === "reserved" && slot.reservation_ref) {
@@ -54,6 +59,7 @@ function buildSlots(
           date: reservation.date_ymd,
           hours: reservation.hours,
           status: "confirmed",
+          paymentStatus: slot.payment_status,
           contactName: reservation.user_name,
           contactEmail: reservation.user_email,
           notes: reservation.notes,
@@ -62,12 +68,18 @@ function buildSlots(
           hour,
           status: "reserved" as TimeSlotStatus,
           slotId: slot.id,
+          paymentStatus: slot.payment_status,
           reservation: frontendReservation,
         };
       }
     }
 
-    return { hour, status: "available" as TimeSlotStatus, slotId: slot.id };
+    return { 
+      hour, 
+      status: "available" as TimeSlotStatus, 
+      slotId: slot.id,
+      paymentStatus: slot.payment_status,
+    };
   });
 }
 
@@ -102,7 +114,6 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     const parsed = Number(spaceId);
     return Number.isFinite(parsed) ? parsed : NaN;
   }, [spaceId]);
-  console.log('spaceId', spaceIdNumber, spaceId);
 
   const { loading: liffLoading, userId } = useLiff();
   const [selectedDateIso, setSelectedDateIso] = useState<string>(() =>
@@ -137,6 +148,9 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
   const selectedReservation = activeSlot?.reservation;
 
   const loadSlots = useCallback(async () => {
+    if (!spaceIdNumber || isNaN(spaceIdNumber)) {
+      return;
+    }
     setLoading(true);
     try {
       const [slotsData, reservationsData] = await Promise.all([
@@ -200,7 +214,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [spaceIdNumber]);
 
   // Only load slots after authentication is complete
   useEffect(() => {
@@ -240,6 +254,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         contactEmail: selectedReservation.contactEmail,
         notes: selectedReservation.notes ?? "",
         status: selectedReservation.status,
+        paymentStatus: selectedReservation.paymentStatus,
       });
     } else {
       setFormState({
@@ -248,9 +263,10 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         contactEmail: "",
         notes: "",
         status: "confirmed",
+        paymentStatus: activeSlot?.paymentStatus,
       });
     }
-  }, [selectedReservation]);
+  }, [selectedReservation, activeSlot]);
 
   const handleSlotClick = (hour: number) => {
     const slot = slots.find((item) => item.hour === hour);
@@ -274,11 +290,11 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     );
   };
 
-  const handleOpenSlotModal = (hour: number) => {
-    setSelectedHours([]);
-    setActiveHour(hour);
-    setIsModalOpen(true);
-  };
+  // const handleOpenSlotModal = (hour: number) => {
+  //   setSelectedHours([]);
+  //   setActiveHour(hour);
+  //   setIsModalOpen(true);
+  // };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -300,11 +316,12 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     if (!selectedReservation) {
       return;
     }
-
+    console.log('formState', formState);
     try {
       await reservationsAPI.update(selectedReservation.id, {
         space_id: spaceIdNumber,
         notes: coerceNotes(formState.notes),
+        payment_status: formState.paymentStatus,
       });
       
       // Reload slots
@@ -407,7 +424,11 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
       const newStatus = currentSlot.status === "blocked" ? "available" : "blocked";
 
       if (currentSlot.slotId) {
-        await slotsAPI.update(currentSlot.slotId, { status: newStatus, space_id: spaceIdNumber });
+        await slotsAPI.update(currentSlot.slotId, { 
+          status: newStatus, 
+          space_id: spaceIdNumber,
+          payment_status: formState.paymentStatus,
+        });
       } else {
         const slotsData = await slotsAPI.list({
           space_id: spaceIdNumber,
@@ -420,7 +441,11 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         if (!slot) {
           return;
         }
-        await slotsAPI.update(slot.id, { status: newStatus, space_id: spaceIdNumber });
+        await slotsAPI.update(slot.id, { 
+          status: newStatus, 
+          space_id: spaceIdNumber,
+          payment_status: formState.paymentStatus,
+        });
       }
 
       await loadSlots();
@@ -602,7 +627,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
                       >
                         清除選取
                       </button>
-                      {selectedHours.length === 1 ? (
+                      {/* {selectedHours.length === 1 ? (
                         <button
                           type="button"
                           onClick={() => handleOpenSlotModal(selectedHours[0])}
@@ -611,7 +636,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
                         >
                           管理此時段
                         </button>
-                      ) : null}
+                      ) : null} */}
                       <button
                         type="button"
                         onClick={() => handleBulkUpdate("available")}

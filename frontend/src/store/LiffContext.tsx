@@ -2,7 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import liff, { initLiff } from "@/lib/liff";
-import { loginAPI, setAccessToken } from "@/lib/api";
+import { loginAPI, setAccessToken, usersAPI } from "@/lib/api";
+import { User } from "@/lib/type";
 
 interface LiffContextType {
   isLoggedIn: boolean;
@@ -10,6 +11,8 @@ interface LiffContextType {
   loading: boolean;
   token: string | null;
   userId: string | null;
+  user: User | null;
+  refreshUser: () => Promise<void>;
 }
 
 const LiffContext = createContext<LiffContextType>({
@@ -18,6 +21,8 @@ const LiffContext = createContext<LiffContextType>({
   loading: true,
   token: null,
   userId: null,
+  user: null,
+  refreshUser: async () => {},
 });
 
 export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
@@ -26,6 +31,8 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+
 
   useEffect(() => {
     const setup = async () => {
@@ -43,11 +50,10 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
           const backendAccessToken = response.token;
           setAccessToken(backendAccessToken);
           setToken(backendAccessToken);
-          setUserId(response.user.id);          
-          // Set the backend token for all subsequent API calls
-          console.log("Backend authenticated successfully");
+          setUserId(response.user.id);
+          setUser(response.user);
           console.log("User:", response.user);
-          console.log("Backend token:", backendAccessToken);
+          // Set the backend token for all subsequent API calls
         } catch (error) {
           console.error("Failed to authenticate with backend:", error);
         }
@@ -56,9 +62,14 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
     };
     setup();
   }, []);
+  const refreshUser = async () => {
+    const response = await usersAPI.me();
+    setUser(response);
+    setUserId(response.id);
+  };
 
   return (
-    <LiffContext.Provider value={{ isLoggedIn, profile, loading, token, userId }}>
+    <LiffContext.Provider value={{ isLoggedIn, profile, loading, token, userId, user, refreshUser }}>
       {children}
     </LiffContext.Provider>
   );

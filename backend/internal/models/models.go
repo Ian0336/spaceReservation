@@ -46,7 +46,7 @@ func (Space) TableName() string {
 type User struct {
 	ID         string    `gorm:"primaryKey;size:64" json:"id"`
 	Name       string    `gorm:"not null" json:"name"`
-	Email      string    `gorm:"unique;not null" json:"email"`
+	Email      *string   `json:"email,omitempty"`
 	Phone      *string   `json:"phone,omitempty"`
 	PictureURL *string   `json:"picture_url,omitempty"`
 	Meta       string    `gorm:"type:jsonb;default:'{}'" json:"meta,omitempty"`
@@ -197,8 +197,9 @@ type CreateReservationRequest struct {
 
 // UpdateReservationRequest for updating reservation details
 type UpdateReservationRequest struct {
-	SpaceID int64   `json:"space_id"`
-	Notes   *string `json:"notes,omitempty"`
+	SpaceID       int64   `json:"space_id"`
+	Notes         *string `json:"notes,omitempty"`
+	PaymentStatus *string `json:"payment_status,omitempty"`
 }
 
 // DeleteReservationRequest for deleting a reservation

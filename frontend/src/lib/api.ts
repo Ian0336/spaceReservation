@@ -111,6 +111,9 @@ export const spacesAPI = {
 
 // Users API
 export const usersAPI = {
+  me: () =>
+    fetchAPI<User>(`/users/me`),
+
   list: (params?: { email?: string; phone?: string }) => {
     const query = new URLSearchParams(params as Record<string, string>).toString();
     return fetchAPI<User[]>(`/users${query ? `?${query}` : ''}`);
@@ -211,7 +214,7 @@ export const reservationsAPI = {
       body: JSON.stringify(data),
     }),
   
-  update: (ref: string, data: { space_id: number; notes?: string }) =>
+  update: (ref: string, data: { space_id: number; notes?: string; payment_status?: string }) =>
     fetchAPI<ReservationSummary>(`/reservations/${ref}`, {
       method: 'PUT',
       body: JSON.stringify(data),
