@@ -21,6 +21,7 @@ import {
 import { slotsAPI, reservationsAPI, APIError, } from "@/lib/api";
 import { toISODate, parseISODate, formatDate, formatDateHeading, formatHour, summarizeHours, coerceNotes } from "@/lib/utils";
 import { useLiff } from "@/store/LiffContext";
+import LoadingOverlay from "../../_components/Loading";
 
 const DISPLAY_TIMEZONE = "Asia/Taipei";
 
@@ -89,7 +90,7 @@ const palette: Record<TimeSlotStatus, string> = {
   reserved:
     "border-accent bg-accent text-accent-foreground",
   paid:
-    "border-accent bg-accent text-accent-foreground border-green-500",
+    "border-accent bg-accent text-accent-foreground border-green-700",
   cancelled:
     "border-destructive bg-destructive text-destructive-foreground",
   blocked:
@@ -558,8 +559,10 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
       toast.error(failedMessages.join("；"));
     }
   };
+
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
+      {loading ? <LoadingOverlay /> : null}
       <AdminHeader formattedDate={formatDateHeading(selectedDateIso)} />
 
       <main className="flex-1 p-4 space-y-4">
@@ -608,7 +611,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
           <div className="space-y-3">
             <h3 className="text-sm font-semibold">時段總覽</h3>
             {loading ? (
-              <div className="text-center text-sm opacity-60 py-8">Loading...</div>
+              <LoadingOverlay/>
             ) : slots.length > 0 ? (
               <>
                 <SlotGrid

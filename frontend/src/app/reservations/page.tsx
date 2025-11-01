@@ -7,6 +7,7 @@ import {ReservationSummary} from "@/lib/type";
 import { formatDate, summarizeHours } from "@/lib/utils";
 import Link from "next/link";
 import { useLiff } from "@/store/LiffContext";
+import LoadingOverlay from "../_components/Loading";
 
 // Default user ID for demo (in production, use authenticated user)
 
@@ -77,7 +78,9 @@ export default function ReservationsPage() {
 
       <main className="flex-1 p-4 space-y-4">
         {loading ? (
-          <div className="text-center text-sm opacity-60 py-8">Loading reservations...</div>
+          <div className="flex flex-col bg-background text-foreground h-full">
+            <LoadingOverlay />
+          </div>
         ) : reservations.length > 0 ? (
           reservations.map((reservation) => (
             <article

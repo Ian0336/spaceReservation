@@ -1,11 +1,12 @@
 "use client";
 import React from "react";
 import Sidebar from "./Sidebar";
-import Link from "next/link";
-import { useState } from "react";
-
+import { useState } from "react"; 
+import { useRouter } from "next/navigation";
+import LoadingButton from "./LoadingButton";
 function GlobalSidebar() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const router = useRouter();
   return (
     <Sidebar
       open={isSidebarOpen}
@@ -35,16 +36,18 @@ function GlobalSidebar() {
               },
             ].map((item) => (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={() => setIsSidebarOpen(false)}
-                  className="block rounded-xl border border-border/60 bg-background px-4 py-3 text-sm font-medium text-foreground transition hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
+                <LoadingButton
+                onClickFirst={() => setIsSidebarOpen(false)}
+                  onClick={() => {
+                    router.push(item.href)
+                  }}
+                  className="w-full block rounded-xl border border-border/60 bg-background px-4 py-3 text-sm font-medium text-foreground transition hover:border-primary/60 hover:bg-primary/10 hover:text-primary"
                 >
                   <span className="block">{item.label}</span>
                   <span className="mt-1 block text-xs font-normal text-muted-foreground/80">
                     {item.description}
                   </span>
-                </Link>
+                </LoadingButton>
               </li>
             ))}
           </ul>

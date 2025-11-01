@@ -6,6 +6,7 @@ import { useLiff } from '@/store/LiffContext';
 import { usersAPI } from '@/lib/api';
 import { toast } from 'react-toastify';
 import { User } from '@/lib/type';
+import LoadingOverlay from '../_components/Loading';
 
 export default function ProfilePage() {
   const { user: contextUser, userId, loading: liffLoading, refreshUser } = useLiff();
@@ -73,23 +74,11 @@ export default function ProfilePage() {
     setIsEditing(false);
   };
 
-  if (liffLoading) {
+  if (!user || liffLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="text-center">
-          <div className="text-lg">loading...</div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <div className="text-center">
-          <div className="text-lg">無法載入個人資料</div>
-        </div>
-      </div>
+      <div className="flex flex-col bg-background text-foreground h-full">
+      <LoadingOverlay />
+    </div>
     );
   }
 

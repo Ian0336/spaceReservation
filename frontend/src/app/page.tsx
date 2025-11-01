@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { toast } from "react-toastify";
 import { spacesAPI } from "@/lib/api";
 import { Space } from "@/lib/type";
 import { useLiff } from "@/store/LiffContext";
-
+import LoadingOverlay from "./_components/Loading";
+import LoadingButton from "./_components/LoadingButton";
+import { useRouter } from "next/navigation";
 export default function Home() {
+  const router = useRouter();
   const { loading: liffLoading, userId } = useLiff();
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     if (!liffLoading && userId) {
       let cancelled = false;
@@ -44,6 +45,12 @@ export default function Home() {
     }
   }, [liffLoading, userId]);
 
+  // return (
+  //   <div className="flex flex-col bg-background text-foreground min-h-screen">
+  //     <LoadingOverlay />
+  //   </div>
+  // );
+
   return (
     <div className="flex flex-col bg-background text-foreground min-h-screen">
       <header className="sticky top-0 z-10 backdrop-blur border-b border-border px-4 py-4 bg-background/90">
@@ -55,7 +62,7 @@ export default function Home() {
 
       <main className="flex-1 px-4 py-6">
         {loading ? (
-          <div className="text-center text-sm opacity-60 py-16">載入空間中...</div>
+          <LoadingOverlay />
         ) : spaces.length === 0 ? (
           <div className="text-center text-sm opacity-60 py-16">
             目前沒有可用空間。
@@ -82,12 +89,12 @@ export default function Home() {
                   </p>
                 </div>
                 <div className="mt-4">
-                  <Link
-                    href={`/${space.id}`}
+                  <LoadingButton
+                    onClick={() => router.push(`/${space.id}`)}
                     className="inline-flex w-full justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
                   >
                     查看可預約時段
-                  </Link>
+                  </LoadingButton>
                 </div>
               </div>
             ))}

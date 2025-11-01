@@ -10,6 +10,8 @@ import { toISODate } from "@/lib/utils";
 import { toast } from "react-toastify";
 import { useLiff } from "@/store/LiffContext";
 import { useRouter } from "next/navigation";
+import LoadingOverlay from "../_components/Loading";
+import LoadingButton from "../_components/LoadingButton";
 
 function formatDateHeading(date: Date): string {
   return new Intl.DateTimeFormat("zh-TW", {
@@ -155,9 +157,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     }
   }, [selectedDate, mounted, isSpaceIdValid, liffLoading, userId, loadSlots]);
 
-  if (!mounted) {
-    return <div className="flex flex-col bg-background text-foreground h-full items-center justify-center">Loading...</div>;
-  }
+
 
   const toggleHour = (hour: number) => {
     setSelectedHours((prev) =>
@@ -230,18 +230,23 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     setShowConfirmModal(false);
   };
 
-  if (!user) {
-    return <div className="flex flex-col bg-background text-foreground h-full items-center justify-center">Loading...</div>;
+  if (!user || !mounted) {
+    return (
+    <div className="flex flex-col bg-background text-foreground h-full">
+      <LoadingOverlay />
+    </div>
+    );
   }
-
+  
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
+      {loading || spaceLoading ? <LoadingOverlay /> : null}
       <header className="sticky top-0 z-10 backdrop-blur border-b border-border px-4 py-3 bg-background/90">
         <h1 className="text-base font-semibold">
           <div className="flex justify-between items-center gap-2">
             {spaceInfo?.name ??
-              (spaceLoading ? "載入空間中..." : "Space Reservation")}
-              {isAdmin && <button className="px-2 py-1 text-xs rounded bg-primary text-primary-foreground" onClick={() => router.push(`/admin/${spaceId}`)}>管理</button>}
+              "Space Reservation"}
+              {isAdmin && <LoadingButton className="px-2 py-1 text-xs rounded bg-primary text-primary-foreground" onClick={() => router.push(`/admin/${spaceId}`)}>管理</LoadingButton>}
           </div>
         </h1>
         <p className="text-sm opacity-70">{formatDateHeading(selectedDate)}</p>
@@ -263,16 +268,12 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         </section>
 
         <section>
-          {loading ? (
-            <div className="text-center text-sm opacity-60 py-8">Loading slots...</div>
-          ) : (
             <HourSlots
               slots={slots}
               selectedHours={selectedHours}
               onToggle={toggleHour}
               error={slotLoadError}
             />
-          )}
         </section>
       </main>
 
