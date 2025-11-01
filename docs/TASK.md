@@ -51,6 +51,32 @@
 
 - [ ] backend space add forbidden users and host users
 
+- [x] Frontend: allow per-slot pricing
+  - [x] Add price field to each slot in database/model (required, NOT NULL, default: 0)
+  - [x] Update slot admin page to display and allow editing slot price
+  - [x] Update slot batch creation modal to accept price input with per-hour pricing
+  - [x] Show pricing on user-facing calendar/grid
+  - [x] Implement localStorage persistence for hour prices
+  - [x] Support individual pricing for each hour (0-23)
+  - [x] Add backend support for price arrays in batch updates
+  - [x] Enforce 24-element price array validation in backend
+  - [x] Frontend converts hour prices to 24-element array with 0 defaults
+
+- [ ] Line Message API Integration
+  - [ ] Integrate LINE Notify or push API for reservation confirmations/cancellations
+  - [ ] Allow admin to configure LINE integration for each space
+
+- [ ] Backend: Spaces
+  - [ ] Add size, description, and equipment fields to spaces table/model
+  - [ ] Expose these in spaces API endpoints
+  - [ ] Show on main page and admin interface
+
+- [ ] Main Webpage Improvements
+  - [ ] Only display reservation slots from today onward
+  - [ ] Hide expired dates from main calendar view
+  - [ ] "My reservations" should not display expired reservations by default
+
+
 - [ ] Deployment
   - [ ] Dockerize backend and frontend
   - [ ] CI/CD pipeline setup

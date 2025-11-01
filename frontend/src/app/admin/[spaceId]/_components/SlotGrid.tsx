@@ -46,9 +46,9 @@ export default function SlotGrid({
           ];
 
           if (isActive) {
-            baseClasses.push("ring-2", "ring-primary");
+            baseClasses.push("border-2", "border-primary");
           } else if (isSelected) {
-            baseClasses.push("border-primary", "ring-1", "ring-primary/50");
+            baseClasses.push("border-primary", "border-2", "border-primary/50");
           }
 
           return (
@@ -62,6 +62,9 @@ export default function SlotGrid({
               <span className="block font-medium">{formatHour(slot.hour)}</span>
               <span className="block opacity-70">
                 {statusLabel[slot.status]}
+              </span>
+              <span className="block mt-1 text-[10px] font-semibold">
+                NT$ {slot.price.toFixed(0)}
               </span>
               {isSelected ? (
                 <span className="absolute right-2 top-2 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">

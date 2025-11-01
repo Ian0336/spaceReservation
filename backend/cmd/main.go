@@ -76,7 +76,7 @@ func main() {
 	slotsAPI.HandleFunc("/batch", slotsHandler.CreateSlotsBatch).Methods("POST")
 	slotsAPI.HandleFunc("/batch", slotsHandler.BatchUpdateSlots).Methods("PUT") // Batch update slots of the same space
 	// slotsAPI.HandleFunc("/{id}", slotsHandler.GetSlot).Methods("GET")
-	// slotsAPI.HandleFunc("/{id}", slotsHandler.UpdateSlot).Methods("PUT")
+	slotsAPI.HandleFunc("/{id}", slotsHandler.UpdateSlot).Methods("PUT")
 	// slotsAPI.HandleFunc("/{id}", slotsHandler.DeleteSlot).Methods("DELETE")
 
 	// Reservations endpoints

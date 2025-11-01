@@ -96,6 +96,25 @@ export default function ReservationsPage() {
                 <span className="font-medium">Hours:</span>{" "}
                 {summarizeHours(reservation.hours)}
               </p>
+              <p className="text-sm">
+                <span className="font-medium">Total Price:</span>{" "}
+                <span className="font-semibold">NT$ {reservation.total_price.toFixed(0)}</span>
+              </p>
+              <p className="text-sm">
+                <span className="font-medium">Payment:</span>{" "}
+                <span className={
+                  reservation.payment_status === 'completed' ? 'text-green-600 font-semibold' :
+                  reservation.payment_status === 'pending' ? 'text-yellow-600 font-semibold' :
+                  reservation.payment_status === 'failed' ? 'text-red-600 font-semibold' :
+                  reservation.payment_status === 'refunded' ? 'text-blue-600 font-semibold' : ''
+                }>
+                  {reservation.payment_status === 'completed' && 'Paid'}
+                  {reservation.payment_status === 'pending' && 'Pending'}
+                  {reservation.payment_status === 'failed' && 'Failed'}
+                  {reservation.payment_status === 'refunded' && 'Refunded'}
+                  {reservation.payment_status === 'n/a' && 'N/A'}
+                </span>
+              </p>
               {reservation.notes && (
                 <p className="text-sm">
                   <span className="font-medium">Notes:</span> {reservation.notes}

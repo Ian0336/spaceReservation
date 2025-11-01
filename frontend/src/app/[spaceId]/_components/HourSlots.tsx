@@ -92,6 +92,9 @@ export default function HourSlots({
               {statusLabel ? (
                 <span className="text-xs opacity-70">{statusLabel}</span>
               ) : null}
+              {isAvailable && slot?.price !== undefined && (
+                <span className="text-xs font-semibold mt-1">NT$ {slot.price.toFixed(0)}</span>
+              )}
             </button>
           );
         })}

@@ -1,3 +1,75 @@
+## 2025-11-01
+
+### Per-Hour Pricing with Array-Based API - Breaking Changes
+
+#### Major API Changes: Prices Array Required (24 Elements)
+
+- **Database Schema Update**
+  - `TimeSlot.price` changed from `nullable` to `NOT NULL` with default value 0
+  - All time slots must now have a price value
+  
+- **Backend Model Changes**
+  - `TimeSlot.Price`: Changed from `*float64` to `float64` (required, default: 0)
+  - `CreateSlotsRequest`: **Breaking Change** - Now requires `prices` array with exactly 24 elements
+    - Removed `Price` (single price) field
+    - Removed `Prices` (map) field
+    - Added `Prices` array field: `[]float64` with exactly 24 elements (one for each hour 0-23)
+  - Handler validation: Rejects requests if array length ≠ 24
+  - Handler validation: All prices must be non-negative
+
+- **Frontend Type Changes**
+  - `TimeSlot.price`: Changed from `price?: number` to `price: number` (required)
+  - `SlotInfo.price`: Changed from `price?: number` to `price: number` (required)
+  - `CreateSlotsRequest.prices`: Now requires `number[]` array with 24 elements
+  - All slots now display price with fallback to 0 if not set
+
+- **API Request Format**
+  ```json
+  {
+    "space_id": 1,
+    "date_ymd": "2025-11-01",
+    "blocked_hours": [0, 1, 2],
+    "prices": [0, 0, 0, 100, 100, 100, ...] // Must be exactly 24 elements
+  }
+  ```
+
+- **Price Logic**
+  - Each hour gets its corresponding price from the array index (hour 0 → prices[0], hour 1 → prices[1], etc.)
+  - Frontend converts hour price inputs to 24-element array (missing prices default to 0)
+  - Backend validates array has exactly 24 elements before creating slots
+  - Price step changed from 0.01 to 100 in UI for easier input
+
+### Per-Hour Pricing Feature Enhancement
+
+- **Backend Implementation**
+  - Added `price` field to `TimeSlot` model (nullable numeric(10,2))
+  - Updated `CreateSlotsRequest` to support both single price and individual prices per hour via `prices` map
+  - Updated `BatchUpdateSlotsRequest` to support array of prices matching slot IDs
+  - Modified `CreateSlotsBatch` handler to process individual prices from `Prices` map (key: hour as string "0"-"23")
+  - Enhanced `BatchUpdateSlots` handler to support individual prices per slot via `Prices` array
+  - Backward compatible - supports both single price for all slots and individual pricing
+
+- **Frontend Implementation**
+  - Redesigned `AddDateModal` component with per-hour pricing inputs and localStorage persistence
+  - Each time slot now has its own price input field (24 individual inputs)
+  - Added localStorage support for hour prices (`adminHourPrices` key)
+  - Blocked hours automatically disable price input
+  - Updated TypeScript interfaces to support `prices` as Record<string, number>
+  - Enhanced admin page to convert and send per-hour prices to API
+  - Price displayed as "NT$ {amount}" format throughout the app
+
+- **Features**
+  - **Individual Hour Pricing**: Admins can set different prices for each hour (0-23)
+  - **localStorage Persistence**: Price settings are saved in browser and auto-restored
+  - **Flexible Input**: Price inputs are optional - leave empty for no price display
+  - **Blocked Hours Integration**: Price inputs are disabled for blocked time slots
+  - **Validation**: Validates that all entered prices are valid non-negative numbers
+  - **User Display**: Prices shown on user-facing hour slots for available times
+  - **Consistent Formatting**: All prices displayed as "NT$ {amount}" with proper rounding
+  - **Backward Compatible**: System supports both single-price and per-hour pricing models
+
+---
+
 ## 2025-10-23
 
 ### UI/UX Improvements

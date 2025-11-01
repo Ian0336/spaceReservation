@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -42,6 +43,8 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		DateYMD        string
 		Hours          string // JSON array string
 		Notes          *string
+		TotalPrice     float64
+		PaymentStatus  string
 		CreatedAt      time.Time
 		UpdatedAt      time.Time
 	}
@@ -72,6 +75,8 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 			ts.date_ymd,
 			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
 			MAX(ts.notes) as notes,
+			SUM(ts.price) as total_price,
+			MAX(ts.payment_status) as payment_status,
 			MIN(ts.created_at) as created_at,
 			MAX(ts.updated_at) as updated_at
 		`).
@@ -115,6 +120,8 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 			UserEmail:      row.UserEmail,
 			DateYMD:        row.DateYMD,
 			Hours:          hours,
+			TotalPrice:     row.TotalPrice,
+			PaymentStatus:  row.PaymentStatus,
 			CreatedAt:      row.CreatedAt,
 			UpdatedAt:      row.UpdatedAt,
 		}
@@ -157,6 +164,8 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		DateYMD        string
 		Hours          string // JSON array string
 		Notes          *string
+		TotalPrice     float64
+		PaymentStatus  string
 		CreatedAt      time.Time
 		UpdatedAt      time.Time
 	}
@@ -174,6 +183,8 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 			ts.date_ymd,
 			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
 			MAX(ts.notes) as notes,
+			SUM(ts.price) as total_price,
+			MAX(ts.payment_status) as payment_status,
 			MIN(ts.created_at) as created_at,
 			MAX(ts.updated_at) as updated_at
 		`).
@@ -207,6 +218,8 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		UserEmail:      row.UserEmail,
 		DateYMD:        row.DateYMD,
 		Hours:          hours,
+		TotalPrice:     row.TotalPrice,
+		PaymentStatus:  row.PaymentStatus,
 		CreatedAt:      row.CreatedAt,
 		UpdatedAt:      row.UpdatedAt,
 	}
@@ -258,6 +271,12 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	thisUserID := r.Context().Value("userID").(string)
+	if req.UserID != thisUserID {
+		utils.RespondError(w, http.StatusForbidden, "You are not allowed to create reservation for this user", nil)
+		return
+	}
+
 	// Validate hours are in range
 	for _, hour := range req.Hours {
 		if hour < 0 || hour > 23 {
@@ -291,7 +310,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		}
 
 		// Generate unique reservation reference
-		reservationRef = fmt.Sprintf("res-%d", time.Now().UnixNano())
+		reservationRef = fmt.Sprintf("res-%s", uuid.New().String())
 
 		// Update slots to reserved status
 		updates := map[string]interface{}{
@@ -336,6 +355,8 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		DateYMD        string
 		Hours          string
 		Notes          *string
+		TotalPrice     float64
+		PaymentStatus  string
 		CreatedAt      time.Time
 		UpdatedAt      time.Time
 	}
@@ -353,6 +374,8 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 			ts.date_ymd,
 			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
 			MAX(ts.notes) as notes,
+			SUM(ts.price) as total_price,
+			MAX(ts.payment_status) as payment_status,
 			MIN(ts.created_at) as created_at,
 			MAX(ts.updated_at) as updated_at
 		`).
@@ -382,6 +405,8 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		UserEmail:      row.UserEmail,
 		DateYMD:        row.DateYMD,
 		Hours:          hours,
+		TotalPrice:     row.TotalPrice,
+		PaymentStatus:  row.PaymentStatus,
 		CreatedAt:      row.CreatedAt,
 		UpdatedAt:      row.UpdatedAt,
 	}
@@ -465,6 +490,8 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		DateYMD        string
 		Hours          string
 		Notes          *string
+		TotalPrice     float64
+		PaymentStatus  string
 		CreatedAt      time.Time
 		UpdatedAt      time.Time
 	}
@@ -482,6 +509,8 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 			ts.date_ymd,
 			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
 			MAX(ts.notes) as notes,
+			SUM(ts.price) as total_price,
+			MAX(ts.payment_status) as payment_status,
 			MIN(ts.created_at) as created_at,
 			MAX(ts.updated_at) as updated_at
 		`).
@@ -511,6 +540,8 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		UserEmail:      row.UserEmail,
 		DateYMD:        row.DateYMD,
 		Hours:          hours,
+		TotalPrice:     row.TotalPrice,
+		PaymentStatus:  row.PaymentStatus,
 		CreatedAt:      row.CreatedAt,
 		UpdatedAt:      row.UpdatedAt,
 	}
@@ -542,9 +573,21 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// Get reservation's user ID
+	var reservationUserID string
+	if err := h.DB.Table("time_slots ts").
+		Select("ts.user_id").
+		Where("ts.reservation_ref = ?", ref).
+		Scan(&reservationUserID).Error; err != nil {
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to get reservation user ID", err)
+		return
+	}
+
 	// if user is not an admin of the space, return error
 	userID := r.Context().Value("userID").(string)
-	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
+	ishost := utils.IsSpaceAdmin(h.DB, userID, req.SpaceID)
+	if !ishost && reservationUserID != userID {
+		utils.RespondError(w, http.StatusForbidden, "You are not allowed to delete this reservation", nil)
 		return
 	}
 

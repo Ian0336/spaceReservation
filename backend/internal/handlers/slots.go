@@ -161,6 +161,20 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 		req.Timezone = "Asia/Taipei"
 	}
 
+	// Validate prices array has exactly 24 elements
+	if len(req.Prices) != 24 {
+		utils.RespondError(w, http.StatusBadRequest, "prices array must contain exactly 24 elements (one for each hour 0-23)", nil)
+		return
+	}
+
+	// Validate all prices are non-negative
+	for i, price := range req.Prices {
+		if price < 0 {
+			utils.RespondError(w, http.StatusBadRequest, "price at index "+strconv.Itoa(i)+" must be non-negative", nil)
+			return
+		}
+	}
+
 	// Validate user is admin of the space
 	userID := r.Context().Value("userID").(string)
 	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
@@ -206,12 +220,16 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 				status = models.SlotStatusBlocked
 			}
 
+			// Get price for this hour from the prices array
+			price := req.Prices[hour]
+
 			slot := models.TimeSlot{
 				SpaceID:  req.SpaceID,
 				DateYMD:  req.DateYMD,
 				Hour0_23: hour,
 				Timezone: req.Timezone,
 				Status:   status,
+				Price:    price,
 			}
 
 			createdSlots = append(createdSlots, slot)
@@ -266,9 +284,10 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Get userID from context
 	// Validate user is admin of the space
 	userID := r.Context().Value("userID").(string)
-	if !utils.RequireSpaceAdmin(w, h.DB, userID, slot.SpaceID) {
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
 		return
 	}
 
@@ -279,6 +298,9 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.PaymentStatus != nil {
 		updates["payment_status"] = *req.PaymentStatus
+	}
+	if req.Price != nil {
+		updates["price"] = *req.Price
 	}
 	if req.UserID != nil {
 		if *req.UserID == "" {
@@ -336,10 +358,9 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Get userID from context
+	// Validate user is admin of the space
 	userID := r.Context().Value("userID").(string)
-	if userID == "" {
-		utils.RespondError(w, http.StatusUnauthorized, "User ID is required", nil)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
 		return
 	}
 
@@ -373,43 +394,82 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	// Build update map
-	updates := make(map[string]interface{})
+	// Build update map for common fields
+	commonUpdates := make(map[string]interface{})
 	if req.Status != nil {
-		updates["status"] = *req.Status
+		commonUpdates["status"] = *req.Status
 	}
 	if req.PaymentStatus != nil {
-		updates["payment_status"] = *req.PaymentStatus
+		commonUpdates["payment_status"] = *req.PaymentStatus
+	}
+	if req.Price != nil {
+		commonUpdates["price"] = *req.Price
 	}
 	if req.UserID != nil {
 		if *req.UserID == "" {
-			updates["user_id"] = nil
+			commonUpdates["user_id"] = nil
 		} else {
-			updates["user_id"] = *req.UserID
+			commonUpdates["user_id"] = *req.UserID
 		}
 	}
 	if req.ReservationRef != nil {
 		if *req.ReservationRef == "" {
-			updates["reservation_ref"] = nil
+			commonUpdates["reservation_ref"] = nil
 		} else {
-			updates["reservation_ref"] = *req.ReservationRef
+			commonUpdates["reservation_ref"] = *req.ReservationRef
 		}
 	}
 	if req.Notes != nil {
 		if *req.Notes == "" {
-			updates["notes"] = nil
+			commonUpdates["notes"] = nil
 		} else {
-			updates["notes"] = *req.Notes
+			commonUpdates["notes"] = *req.Notes
 		}
 	}
 
-	if len(updates) == 0 {
+	// Check if individual prices are provided
+	if req.Prices != nil && len(req.Prices) > 0 {
+		// Validate that Prices array length matches SlotIDs length
+		if len(req.Prices) != len(req.SlotIDs) {
+			utils.RespondError(w, http.StatusBadRequest, "Prices array length must match slot_ids length", nil)
+			return
+		}
+
+		// Update each slot individually with its specific price
+		for i, slotID := range req.SlotIDs {
+			updates := make(map[string]interface{})
+			for k, v := range commonUpdates {
+				updates[k] = v
+			}
+			// Add individual price
+			if req.Prices[i] != nil {
+				updates["price"] = *req.Prices[i]
+			}
+
+			if len(updates) > 0 {
+				if err := h.DB.Model(&models.TimeSlot{}).Where("id = ?", slotID).Updates(updates).Error; err != nil {
+					utils.RespondError(w, http.StatusInternalServerError, "Failed to update slot", err)
+					return
+				}
+			}
+		}
+
+		utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
+			"message":       "Slots updated successfully with individual prices",
+			"rows_affected": len(req.SlotIDs),
+			"requested_ids": len(req.SlotIDs),
+		})
+		return
+	}
+
+	// No individual prices, use common updates for all slots
+	if len(commonUpdates) == 0 {
 		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
-	// Update the slots
-	result := h.DB.Model(&models.TimeSlot{}).Where("id IN ?", req.SlotIDs).Updates(updates)
+	// Update all slots with common values
+	result := h.DB.Model(&models.TimeSlot{}).Where("id IN ?", req.SlotIDs).Updates(commonUpdates)
 	if result.Error != nil {
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to update slots", result.Error)
 		return

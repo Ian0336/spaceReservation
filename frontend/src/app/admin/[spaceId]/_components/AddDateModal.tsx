@@ -7,11 +7,12 @@ type AddDateModalProps = {
   existingDates: string[];
   defaultDate: string;
   onClose: () => void;
-  onSubmit: (dates: string[], blockedHours: number[]) => void;
+  onSubmit: (dates: string[], blockedHours: number[], prices: Record<number, number>) => void;
 };
 
 const hours = Array.from({ length: 24 }, (_, index) => index);
 const BLOCKED_HOURS_STORAGE_KEY = "adminBlockedHours";
+const HOUR_PRICES_STORAGE_KEY = "adminHourPrices";
 
 function formatHour(hour: number): string {
   return `${hour.toString().padStart(2, "0")}:00`;
@@ -26,23 +27,30 @@ export default function AddDateModal({
 }: AddDateModalProps) {
   const [dateInputs, setDateInputs] = useState<string[]>([defaultDate]);
   const [blocked, setBlocked] = useState<number[]>([]);
+  const [hourPrices, setHourPrices] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (open) {
       setDateInputs([defaultDate]);
       try {
-        const saved = window.localStorage.getItem(BLOCKED_HOURS_STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved) as number[];
+        const savedBlocked = window.localStorage.getItem(BLOCKED_HOURS_STORAGE_KEY);
+        if (savedBlocked) {
+          const parsed = JSON.parse(savedBlocked) as number[];
           if (Array.isArray(parsed)) {
             setBlocked(parsed);
-            return;
+          }
+        }
+        
+        const savedPrices = window.localStorage.getItem(HOUR_PRICES_STORAGE_KEY);
+        if (savedPrices) {
+          const parsed = JSON.parse(savedPrices) as Record<number, string>;
+          if (parsed && typeof parsed === 'object') {
+            setHourPrices(parsed);
           }
         }
       } catch (err) {
-        console.warn("Failed to restore blocked hours from localStorage", err);
+        console.warn("Failed to restore settings from localStorage", err);
       }
-      setBlocked([]);
     }
   }, [defaultDate, open]);
 
@@ -55,10 +63,14 @@ export default function AddDateModal({
         BLOCKED_HOURS_STORAGE_KEY,
         JSON.stringify(blocked),
       );
+      window.localStorage.setItem(
+        HOUR_PRICES_STORAGE_KEY,
+        JSON.stringify(hourPrices),
+      );
     } catch (err) {
-      console.warn("Failed to persist blocked hours", err);
+      console.warn("Failed to persist settings", err);
     }
-  }, [blocked, open]);
+  }, [blocked, hourPrices, open]);
 
   const toggleHour = (hour: number) => {
     setBlocked((prev) =>
@@ -66,6 +78,17 @@ export default function AddDateModal({
         ? prev.filter((value) => value !== hour)
         : [...prev, hour].sort((a, b) => a - b),
     );
+  };
+
+  const updateHourPrice = (hour: number, value: string) => {
+    setHourPrices((prev) => {
+      if (value === "") {
+        const updated = { ...prev };
+        delete updated[hour];
+        return updated;
+      }
+      return { ...prev, [hour]: value };
+    });
   };
 
   const updateDateInput = (index: number, value: string) => {
@@ -109,9 +132,27 @@ export default function AddDateModal({
       return;
     }
 
-    onSubmit(normalizedDates, blocked);
-  };
+    // Validate and convert prices and check if all hours have a price
+    for (let hour = 0; hour < 24; hour++) {
+      if (!hourPrices[hour]) {
+        toast.error(`時段 ${formatHour(hour)} 的價格無效`);
+        return;
+      }
+    }
+    const validatedPrices: Record<number, number> = {};
+    for (const [hourStr, priceStr] of Object.entries(hourPrices)) {
+      const hour = parseInt(hourStr);
+      const price = parseFloat(priceStr);
+      if (isNaN(price) || price < 0) {
+        toast.error(`時段 ${formatHour(hour)} 的價格無效`);
+        return;
+      }
+      validatedPrices[hour] = price;
+    }
+    console.log(validatedPrices);
 
+    onSubmit(normalizedDates, blocked, validatedPrices);
+  };
   return (
     <PortalModal open={open} onClose={onClose}>
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -168,27 +209,42 @@ export default function AddDateModal({
         <div className="space-y-2">
           <div>
             <div className="text-xs font-medium uppercase tracking-wide">
-              要封鎖的時段
+              時段設定
             </div>
             <p className="text-xs opacity-60">
-              選取後該時段將標記為不可預約。
+              點擊時段可封鎖（不可預約），輸入價格則顯示給使用者。
             </p>
             <p className="text-xs text-muted-foreground">
-              封鎖時段會記錄在瀏覽器內，下次開啟會自動帶入。
+              設定會記錄在瀏覽器內，下次開啟會自動帶入。
             </p>
           </div>
           <div className="grid grid-flow-col grid-rows-6 auto-cols-fr gap-2">
             {hours.map((hour) => {
-              const active = blocked.includes(hour);
+              const isBlocked = blocked.includes(hour);
+              const priceValue = hourPrices[hour] || "";
               return (
-                <button
+                <div
                   key={hour}
-                  type="button"
-                  onClick={() => toggleHour(hour)}
-                  className={`rounded border px-2 py-2 text-xs transition-colors ${active ? "bg-foreground text-background" : "bg-card text-foreground"}`}
+                  className="flex flex-col gap-1"
                 >
-                  {formatHour(hour)}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleHour(hour)}
+                    className={`rounded border px-2 py-1.5 text-xs transition-colors ${isBlocked ? "bg-foreground text-background" : "bg-card text-foreground"}`}
+                  >
+                    {formatHour(hour)}
+                  </button>
+                  <input
+                    type="number"
+                    min="0"
+                    step="100"
+                    placeholder="價格"
+                    className="w-full rounded border border-border bg-background px-1.5 py-1 text-xs"
+                    value={priceValue}
+                    onChange={(e) => updateHourPrice(hour, e.target.value)}
+                    disabled={isBlocked}
+                  />
+                </div>
               );
             })}
           </div>

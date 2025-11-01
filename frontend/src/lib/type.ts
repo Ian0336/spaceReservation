@@ -33,6 +33,7 @@ export interface TimeSlot {
   timezone: string;
   status: 'available' | 'reserved' | 'blocked';
   payment_status: PaymentStatus;
+  price: number;
   reservation_ref?: string;
   notes?: string;
   created_at: string;
@@ -57,6 +58,8 @@ export interface ReservationSummary {
   date_ymd: string;
   hours: number[];
   notes?: string;
+  total_price: number;
+  payment_status: PaymentStatus;
   created_at: string;
   updated_at: string;
 }
@@ -66,6 +69,7 @@ export interface CreateSlotsRequest {
   date_ymd: string;
   timezone?: string;
   blocked_hours?: number[];
+  prices: number[]; // Array of 24 prices, one for each hour (0-23), required
 }
 
 export interface CreateReservationRequest {
@@ -79,6 +83,7 @@ export interface CreateReservationRequest {
 export interface UpdateSlotRequest {
   status?: 'available' | 'reserved' | 'blocked';
   payment_status?: PaymentStatus;
+  price?: number;
   space_id: number;
   user_id?: string;
   reservation_ref?: string;
@@ -100,12 +105,14 @@ export type Reservation = {
   contactName: string;
   contactEmail: string;
   notes?: string;
+  totalPrice?: number;
 };
 
 export type SlotInfo = {
   hour: number;
   status: TimeSlotStatus;
   paymentStatus?: PaymentStatus;
+  price: number;
   slotId?: number;
   reservation?: Reservation;
 };
@@ -117,4 +124,5 @@ export type ReservationFormState = {
   notes: string;
   status: ReservationStatus;
   paymentStatus?: PaymentStatus;
+  price?: number;
 };

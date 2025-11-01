@@ -8,6 +8,7 @@ interface ConfirmModalProps {
   spaceName: string;
   date: string;
   selectedHours: number[];
+  price: number;
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
@@ -46,6 +47,7 @@ export default function ConfirmModal({
   spaceName,
   date,
   selectedHours,
+  price,
   onConfirm,
   onCancel,
   loading = false,
@@ -93,6 +95,10 @@ export default function ConfirmModal({
             <span className="text-sm font-semibold text-right">
               {selectedHours.length} 小時
             </span>
+          </div>
+          <div className="flex justify-between items-start">
+            <span className="text-sm font-medium text-muted-foreground">預約總價</span>
+            <span className="text-sm font-semibold text-right">NT$ {price}</span>
           </div>
         </div>
         <div className="bg-muted rounded-lg p-4 space-y-3">

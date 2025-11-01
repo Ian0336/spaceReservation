@@ -38,7 +38,7 @@ function buildSlots(
     
     if (!slot) {
       // If slot doesn't exist yet, it's not available
-      return { hour, status: "available" as TimeSlotStatus };
+      return { hour, status: "available" as TimeSlotStatus, price: 0 };
     }
 
     if (slot.status === "blocked") {
@@ -47,6 +47,7 @@ function buildSlots(
         status: "blocked" as TimeSlotStatus, 
         slotId: slot.id,
         paymentStatus: slot.payment_status,
+        price: slot.price ?? 0,
       };
     }
 
@@ -64,12 +65,14 @@ function buildSlots(
           contactName: reservation.user_name,
           contactEmail: reservation.user_email,
           notes: reservation.notes,
+          totalPrice: reservation.total_price,
         };
         return {
           hour,
           status: "reserved" as TimeSlotStatus,
           slotId: slot.id,
           paymentStatus: slot.payment_status,
+          price: slot.price ?? 0,
           reservation: frontendReservation,
         };
       }
@@ -80,6 +83,7 @@ function buildSlots(
       status: "available" as TimeSlotStatus, 
       slotId: slot.id,
       paymentStatus: slot.payment_status,
+      price: slot.price ?? 0,
     };
   });
 }
@@ -142,6 +146,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     contactName: "",
     contactEmail: "",
     notes: "",
+    price: 0,
     status: "confirmed",
   });
 
@@ -263,6 +268,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         notes: selectedReservation.notes ?? "",
         status: selectedReservation.status,
         paymentStatus: selectedReservation.paymentStatus,
+        price: activeSlot?.price ?? 0,
       });
     } else {
       setFormState({
@@ -272,6 +278,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         notes: "",
         status: "confirmed",
         paymentStatus: activeSlot?.paymentStatus,
+        price: activeSlot?.price ?? 0,
       });
     }
   }, [selectedReservation, activeSlot]);
@@ -298,11 +305,11 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     );
   };
 
-  // const handleOpenSlotModal = (hour: number) => {
-  //   setSelectedHours([]);
-  //   setActiveHour(hour);
-  //   setIsModalOpen(true);
-  // };
+  const handleOpenSlotModal = (hour: number) => {
+    setSelectedHours([]);
+    setActiveHour(hour);
+    setIsModalOpen(true);
+  };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
@@ -326,6 +333,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     }
     console.log('formState', formState);
     try {
+      // Update reservation
       await reservationsAPI.update(selectedReservation.id, {
         space_id: spaceIdNumber,
         notes: coerceNotes(formState.notes),
@@ -335,6 +343,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
       // Reload slots
       await loadSlots();
       handleCloseModal();
+      toast.success("預約更新成功");
     } catch (err) {
       const error = err as APIError;
       toast.error(error.message || "更新預約失敗");
@@ -382,40 +391,11 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
       await loadSlots();
       handleCloseModal();
       setSelectedHours([]);
+      toast.success("預約已取消");
     } catch (err) {
       const error = err as APIError;
       toast.error(error.message || "取消預約失敗");
       console.error("Failed to delete reservation:", err);
-    }
-  };
-
-  const handleCreateReservation = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (activeHour === null) {
-      return;
-    }
-
-    try {
-      if (!userId) {
-        toast.error("User ID is required");
-        return;
-      }
-      await reservationsAPI.create({
-        space_id: spaceIdNumber,
-        user_id: userId,
-        date_ymd: selectedDateIso,
-        hours: [activeHour],
-        notes: coerceNotes(formState.notes),
-      });
-      
-      // Reload slots
-      await loadSlots();
-      handleCloseModal();
-      setSelectedHours([]);
-    } catch (err) {
-      const error = err as APIError;
-      toast.error(error.message || "建立預約失敗");
-      console.error("Failed to create reservation:", err);
     }
   };
 
@@ -435,7 +415,6 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         await slotsAPI.update(currentSlot.slotId, { 
           status: newStatus, 
           space_id: spaceIdNumber,
-          payment_status: formState.paymentStatus,
         });
       } else {
         const slotsData = await slotsAPI.list({
@@ -452,17 +431,39 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         await slotsAPI.update(slot.id, { 
           status: newStatus, 
           space_id: spaceIdNumber,
-          payment_status: formState.paymentStatus,
         });
       }
 
       await loadSlots();
       handleCloseModal();
       setSelectedHours([]);
+      toast.success(newStatus === "blocked" ? "時段已封鎖" : "時段已解除封鎖");
     } catch (err) {
       const error = err as APIError;
       toast.error(error.message || "更新時段狀態失敗");
       console.error("Failed to toggle blocked:", err);
+    }
+  };
+
+  const handleUpdatePrice = async (price: number) => {
+    if (activeHour === null || !activeSlot) {
+      return;
+    }
+
+    try {
+      if (activeSlot.slotId) {
+        await slotsAPI.update(activeSlot.slotId, {
+          space_id: spaceIdNumber,
+          price: price,
+        });
+        await loadSlots();
+        handleCloseModal();
+        toast.success("價格更新成功");
+      }
+    } catch (err) {
+      const error = err as APIError;
+      toast.error(error.message || "價格更新失敗");
+      console.error("Failed to update price:", err);
     }
   };
 
@@ -504,7 +505,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     ? `${formatDate(selectedDateIso)} · ${formatHour(activeSlot.hour)}`
     : "";
 
-  const handleCreateDates = async (dateIsos: string[], blockedHours: number[]) => {
+  const handleCreateDates = async (dateIsos: string[], blockedHours: number[], prices: Record<number, number>) => {
     if (dateIsos.length === 0) {
       return;
     }
@@ -518,11 +519,23 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     try {
       for (const dateIso of dateIsos) {
         try {
+          // Convert prices object to array of 24 prices (one for each hour 0-23)
+          const pricesArray: number[] = [];
+          for (let hour = 0; hour < 24; hour++) {
+            if (prices[hour]) {
+              pricesArray.push(prices[hour]);
+            } else {
+              toast.error(`時段 ${formatHour(hour)} 的價格無效`);
+              return;
+            }
+          }
+
           await slotsAPI.createBatch({
             space_id: spaceIdNumber,
             date_ymd: dateIso,
             timezone: DISPLAY_TIMEZONE,
             blocked_hours: blockedHours,
+            prices: pricesArray,
           });
           createdDates.push(dateIso);
         } catch (err) {
@@ -637,7 +650,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
                       >
                         清除選取
                       </button>
-                      {/* {selectedHours.length === 1 ? (
+                      {selectedHours.length === 1 ? (
                         <button
                           type="button"
                           onClick={() => handleOpenSlotModal(selectedHours[0])}
@@ -646,7 +659,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
                         >
                           管理此時段
                         </button>
-                      ) : null} */}
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => handleBulkUpdate("available")}
@@ -684,9 +697,9 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         onClose={handleCloseModal}
         onChange={handleReservationChange}
         onSave={handleSaveReservation}
-        onCreate={handleCreateReservation}
         onRelease={handleReleaseSlot}
         onDeleteReservation={handleDeleteReservation}
+        onUpdatePrice={handleUpdatePrice}
         onToggleBlocked={handleToggleBlocked}
       />
 
