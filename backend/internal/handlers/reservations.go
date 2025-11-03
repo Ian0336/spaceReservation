@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -26,31 +25,32 @@ func NewReservationsHandler(db *gorm.DB) *ReservationsHandler {
 }
 
 // ListReservations handles GET /api/reservations
-// Returns grouped reservations by reservation_ref
+// Returns reservations with slot details
 func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Request) {
 	spaceID := r.URL.Query().Get("space_id")
 	userID := r.URL.Query().Get("user_id")
 	dateYMD := r.URL.Query().Get("date_ymd")
 
 	type ReservationRow struct {
-		ReservationRef string
-		SpaceID        int64
-		SpaceName      string
-		UserID         string
-		UserName       string
-		UserEmail      string
-		UserPhone      *string
-		DateYMD        string
-		Hours          string // JSON array string
-		Notes          *string
-		TotalPrice     float64
-		PaymentStatus  string
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID            int64
+		SpaceID       int64
+		SpaceName     string
+		UserID        string
+		UserName      string
+		UserEmail     string
+		UserPhone     *string
+		Status        string
+		PaymentStatus string
+		Notes         *string
+		DateYMD       string
+		Hours         string // JSON array string
+		TotalPrice    float64
+		CreatedAt     time.Time
+		UpdatedAt     time.Time
 	}
 
 	thisUserID := r.Context().Value("userID").(string)
-	if userID != thisUserID {
+	if userID != "" && userID != thisUserID {
 		spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
 		if err != nil {
 			utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
@@ -63,39 +63,45 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 	}
 
 	var rows []ReservationRow
-	query := h.DB.Table("time_slots ts").
+	query := h.DB.Table("reservations r").
 		Select(`
-			ts.reservation_ref,
-			ts.space_id,
+			r.id,
+			r.space_id,
 			s.name as space_name,
-			ts.user_id,
+			r.user_id,
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			ts.date_ymd,
-			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
-			MAX(ts.notes) as notes,
-			SUM(ts.price) as total_price,
-			MAX(ts.payment_status) as payment_status,
-			MIN(ts.created_at) as created_at,
-			MAX(ts.updated_at) as updated_at
+			r.status,
+			r.payment_status,
+			r.total_price,
+			r.notes,
+			MIN(ts.date_ymd) as date_ymd,
+			json_agg(ts.hour_0_23 ORDER BY ts.date_ymd, ts.hour_0_23) as hours,
+			r.created_at,
+			r.updated_at
 		`).
-		Joins("JOIN spaces s ON ts.space_id = s.id").
-		Joins("JOIN users u ON ts.user_id = u.id").
-		Where("ts.status = ? AND ts.reservation_ref IS NOT NULL", "reserved")
+		Joins("JOIN spaces s ON r.space_id = s.id").
+		Joins("JOIN users u ON r.user_id = u.id").
+		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at")
 
 	if spaceID != "" {
-		query = query.Where("ts.space_id = ?", spaceID)
+		spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
+		if err != nil {
+			utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
+			return
+		}
+		query = query.Where("r.space_id = ?", spaceIDInt)
 	}
 	if userID != "" {
-		query = query.Where("ts.user_id = ?", userID)
+		query = query.Where("r.user_id = ?", userID)
 	}
 	if dateYMD != "" {
 		query = query.Where("ts.date_ymd = ?", dateYMD)
 	}
 
-	query = query.Group("ts.reservation_ref, ts.space_id, s.name, ts.user_id, u.name, u.email, u.phone, ts.date_ymd").
-		Order("ts.date_ymd DESC, MIN(ts.hour_0_23)")
+	query = query.Order("r.created_at DESC")
 
 	if err := query.Scan(&rows).Error; err != nil {
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to query reservations", err)
@@ -106,24 +112,27 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 	var reservations []models.ReservationSummary
 	for _, row := range rows {
 		var hours []int
-		if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-			utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
-			return
+		if row.Hours != "" {
+			if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
+				utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+				return
+			}
 		}
 
 		summary := models.ReservationSummary{
-			ReservationRef: row.ReservationRef,
-			SpaceID:        row.SpaceID,
-			SpaceName:      row.SpaceName,
-			UserID:         row.UserID,
-			UserName:       row.UserName,
-			UserEmail:      row.UserEmail,
-			DateYMD:        row.DateYMD,
-			Hours:          hours,
-			TotalPrice:     row.TotalPrice,
-			PaymentStatus:  row.PaymentStatus,
-			CreatedAt:      row.CreatedAt,
-			UpdatedAt:      row.UpdatedAt,
+			ID:            row.ID,
+			SpaceID:       row.SpaceID,
+			SpaceName:     row.SpaceName,
+			UserID:        row.UserID,
+			UserName:      row.UserName,
+			UserEmail:     row.UserEmail,
+			Status:        row.Status,
+			PaymentStatus: row.PaymentStatus,
+			DateYMD:       row.DateYMD,
+			Hours:         hours,
+			TotalPrice:    row.TotalPrice,
+			CreatedAt:     row.CreatedAt,
+			UpdatedAt:     row.UpdatedAt,
 		}
 
 		if row.UserPhone != nil {
@@ -143,56 +152,75 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 	utils.RespondJSON(w, http.StatusOK, reservations)
 }
 
-// GetReservation handles GET /api/reservations/{ref}
+// GetReservation handles GET /api/reservations/{id}
 func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
-	ref := vars["ref"]
+	idStr := vars["id"]
 
-	if ref == "" {
-		utils.RespondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
+	if idStr == "" {
+		utils.RespondError(w, http.StatusBadRequest, "Reservation ID is required", nil)
+		return
+	}
+
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid reservation ID", err)
 		return
 	}
 
 	type ReservationRow struct {
-		ReservationRef string
-		SpaceID        int64
-		SpaceName      string
-		UserID         string
-		UserName       string
-		UserEmail      string
-		UserPhone      *string
-		DateYMD        string
-		Hours          string // JSON array string
-		Notes          *string
-		TotalPrice     float64
-		PaymentStatus  string
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID            int64
+		SpaceID       int64
+		SpaceName     string
+		UserID        string
+		UserName      string
+		UserEmail     string
+		UserPhone     *string
+		Status        string
+		PaymentStatus string
+		Notes         *string
+		DateYMD       string
+		Hours         string // JSON array string
+		TotalPrice    float64
+		CreatedAt     time.Time
+		UpdatedAt     time.Time
 	}
 
 	var row ReservationRow
-	err := h.DB.Table("time_slots ts").
+	err = h.DB.Table("reservations r").
 		Select(`
-			ts.reservation_ref,
-			ts.space_id,
+			r.id,
+			r.space_id,
 			s.name as space_name,
-			ts.user_id,
+			r.user_id,
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			ts.date_ymd,
-			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
-			MAX(ts.notes) as notes,
-			SUM(ts.price) as total_price,
-			MAX(ts.payment_status) as payment_status,
-			MIN(ts.created_at) as created_at,
-			MAX(ts.updated_at) as updated_at
+			r.status,
+			r.payment_status,
+			r.total_price,
+			r.notes,
+			MIN(ts.date_ymd) as date_ymd,
+			json_agg(ts.hour_0_23 ORDER BY ts.date_ymd, ts.hour_0_23) as hours,
+			r.created_at,
+			r.updated_at
 		`).
-		Joins("JOIN spaces s ON ts.space_id = s.id").
-		Joins("JOIN users u ON ts.user_id = u.id").
-		Where("ts.reservation_ref = ?", ref).
-		Group("ts.reservation_ref, ts.space_id, s.name, ts.user_id, u.name, u.email, u.phone, ts.date_ymd").
+		Joins("JOIN spaces s ON r.space_id = s.id").
+		Joins("JOIN users u ON r.user_id = u.id").
+		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
+		Where("r.id = ?", id).
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
 		Scan(&row).Error
+
+	thisUserID := r.Context().Value("userID").(string)
+	userID := row.UserID
+	if userID != "" && userID != thisUserID {
+		spaceIDInt := row.SpaceID
+		if !utils.IsSpaceAdmin(h.DB, thisUserID, spaceIDInt) {
+			utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+			return
+		}
+	}
 
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
@@ -204,24 +232,27 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 	}
 
 	var hours []int
-	if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-		utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
-		return
+	if row.Hours != "" {
+		if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+			return
+		}
 	}
 
 	summary := models.ReservationSummary{
-		ReservationRef: row.ReservationRef,
-		SpaceID:        row.SpaceID,
-		SpaceName:      row.SpaceName,
-		UserID:         row.UserID,
-		UserName:       row.UserName,
-		UserEmail:      row.UserEmail,
-		DateYMD:        row.DateYMD,
-		Hours:          hours,
-		TotalPrice:     row.TotalPrice,
-		PaymentStatus:  row.PaymentStatus,
-		CreatedAt:      row.CreatedAt,
-		UpdatedAt:      row.UpdatedAt,
+		ID:            row.ID,
+		SpaceID:       row.SpaceID,
+		SpaceName:     row.SpaceName,
+		UserID:        row.UserID,
+		UserName:      row.UserName,
+		UserEmail:     row.UserEmail,
+		Status:        row.Status,
+		PaymentStatus: row.PaymentStatus,
+		DateYMD:       row.DateYMD,
+		Hours:         hours,
+		TotalPrice:    row.TotalPrice,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
 	}
 
 	if row.UserPhone != nil {
@@ -286,7 +317,8 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 	}
 
 	// Begin transaction
-	var reservationRef string
+	var reservationID int64
+	var totalPrice float64
 	err := h.DB.Transaction(func(tx *gorm.DB) error {
 		// Check if requested slots exist and are available
 		var slots []models.TimeSlot
@@ -307,20 +339,30 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 				return fmt.Errorf("slot %d is not available (status: %s)", slot.ID, slot.Status)
 			}
 			slotIDs = append(slotIDs, slot.ID)
+			totalPrice += slot.Price
 		}
 
-		// Generate unique reservation reference
-		reservationRef = fmt.Sprintf("res-%s", uuid.New().String())
-
-		// Update slots to reserved status
-		updates := map[string]interface{}{
-			"status":          models.SlotStatusReserved,
-			"payment_status":  models.PaymentStatusPending,
-			"user_id":         req.UserID,
-			"reservation_ref": reservationRef,
+		// Create reservation record
+		reservation := models.Reservation{
+			SpaceID:       req.SpaceID,
+			UserID:        req.UserID,
+			Status:        models.ReservationStatusUnsentNotice,
+			PaymentStatus: models.PaymentStatusPending,
+			TotalPrice:    totalPrice,
 		}
 		if req.Notes != "" {
-			updates["notes"] = req.Notes
+			reservation.Notes = &req.Notes
+		}
+
+		if err := tx.Create(&reservation).Error; err != nil {
+			return err
+		}
+		reservationID = reservation.ID
+
+		// Update slots to reserved status and link to reservation
+		updates := map[string]interface{}{
+			"status":         models.SlotStatusReserved,
+			"reservation_id": reservationID,
 		}
 
 		if err := tx.Model(&models.TimeSlot{}).Where("id IN ?", slotIDs).Updates(updates).Error; err != nil {
@@ -345,44 +387,47 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 
 	// Fetch and return the created reservation
 	type ReservationRow struct {
-		ReservationRef string
-		SpaceID        int64
-		SpaceName      string
-		UserID         string
-		UserName       string
-		UserEmail      string
-		UserPhone      *string
-		DateYMD        string
-		Hours          string
-		Notes          *string
-		TotalPrice     float64
-		PaymentStatus  string
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID            int64
+		SpaceID       int64
+		SpaceName     string
+		UserID        string
+		UserName      string
+		UserEmail     string
+		UserPhone     *string
+		Status        string
+		PaymentStatus string
+		Notes         *string
+		DateYMD       string
+		Hours         string
+		TotalPrice    float64
+		CreatedAt     time.Time
+		UpdatedAt     time.Time
 	}
 
 	var row ReservationRow
-	err = h.DB.Table("time_slots ts").
+	err = h.DB.Table("reservations r").
 		Select(`
-			ts.reservation_ref,
-			ts.space_id,
+			r.id,
+			r.space_id,
 			s.name as space_name,
-			ts.user_id,
+			r.user_id,
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			ts.date_ymd,
-			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
-			MAX(ts.notes) as notes,
-			SUM(ts.price) as total_price,
-			MAX(ts.payment_status) as payment_status,
-			MIN(ts.created_at) as created_at,
-			MAX(ts.updated_at) as updated_at
+			r.status,
+			r.payment_status,
+			r.total_price,
+			r.notes,
+			MIN(ts.date_ymd) as date_ymd,
+			json_agg(ts.hour_0_23 ORDER BY ts.date_ymd, ts.hour_0_23) as hours,
+			r.created_at,
+			r.updated_at
 		`).
-		Joins("JOIN spaces s ON ts.space_id = s.id").
-		Joins("JOIN users u ON ts.user_id = u.id").
-		Where("ts.reservation_ref = ?", reservationRef).
-		Group("ts.reservation_ref, ts.space_id, s.name, ts.user_id, u.name, u.email, u.phone, ts.date_ymd").
+		Joins("JOIN spaces s ON r.space_id = s.id").
+		Joins("JOIN users u ON r.user_id = u.id").
+		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
+		Where("r.id = ?", reservationID).
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
 		Scan(&row).Error
 
 	if err != nil {
@@ -391,24 +436,27 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 	}
 
 	var hours []int
-	if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-		utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
-		return
+	if row.Hours != "" {
+		if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+			return
+		}
 	}
 
 	summary := models.ReservationSummary{
-		ReservationRef: row.ReservationRef,
-		SpaceID:        row.SpaceID,
-		SpaceName:      row.SpaceName,
-		UserID:         row.UserID,
-		UserName:       row.UserName,
-		UserEmail:      row.UserEmail,
-		DateYMD:        row.DateYMD,
-		Hours:          hours,
-		TotalPrice:     row.TotalPrice,
-		PaymentStatus:  row.PaymentStatus,
-		CreatedAt:      row.CreatedAt,
-		UpdatedAt:      row.UpdatedAt,
+		ID:            row.ID,
+		SpaceID:       row.SpaceID,
+		SpaceName:     row.SpaceName,
+		UserID:        row.UserID,
+		UserName:      row.UserName,
+		UserEmail:     row.UserEmail,
+		Status:        row.Status,
+		PaymentStatus: row.PaymentStatus,
+		DateYMD:       row.DateYMD,
+		Hours:         hours,
+		TotalPrice:    row.TotalPrice,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
 	}
 
 	if row.UserPhone != nil {
@@ -421,13 +469,20 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 	utils.RespondJSON(w, http.StatusCreated, summary)
 }
 
-// UpdateReservation handles PUT /api/reservations/{ref}
+// UpdateReservation handles PUT /api/reservations/{id}
+// Note: Admin cannot update reservation slots, only can delete reservation to change slots
 func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
-	ref := vars["ref"]
+	idStr := vars["id"]
 
-	if ref == "" {
-		utils.RespondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
+	if idStr == "" {
+		utils.RespondError(w, http.StatusBadRequest, "Reservation ID is required", nil)
+		return
+	}
+
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid reservation ID", err)
 		return
 	}
 
@@ -437,36 +492,45 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	// if user is not an admin of the space, return error
-	userID := r.Context().Value("userID").(string)
-	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
-		// utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
+	// Get reservation to check space_id
+	var reservation models.Reservation
+	if err := h.DB.First(&reservation, id).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			utils.RespondError(w, http.StatusNotFound, "Reservation not found", nil)
+			return
+		}
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to query reservation", err)
 		return
 	}
 
-	// Only notes can be updated for now
-	if req.Notes == nil {
+	// if user is not an admin of the space, return error
+	userID := r.Context().Value("userID").(string)
+	if !utils.RequireSpaceAdmin(w, h.DB, userID, reservation.SpaceID) {
+		return
+	}
+
+	// Build update map
+	updates := make(map[string]interface{})
+	if req.Notes != nil {
+		if *req.Notes == "" {
+			updates["notes"] = nil
+		} else {
+			updates["notes"] = *req.Notes
+		}
+	}
+	if req.PaymentStatus != nil && *req.PaymentStatus != "" {
+		updates["payment_status"] = models.PaymentStatus(*req.PaymentStatus)
+	}
+	if req.Status != nil && *req.Status != "" {
+		updates["status"] = models.ReservationStatus(*req.Status)
+	}
+
+	if len(updates) == 0 {
 		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
 		return
 	}
 
-	var notes interface{}
-	if *req.Notes == "" {
-		notes = nil
-	} else {
-		notes = *req.Notes
-	}
-	var paymentStatus interface{}
-	if *req.PaymentStatus == "" {
-		paymentStatus = nil
-	} else {
-		paymentStatus = *req.PaymentStatus
-	}
-
-	result := h.DB.Model(&models.TimeSlot{}).
-		Where("reservation_ref = ?", ref).
-		Update("notes", notes).
-		Update("payment_status", paymentStatus)
+	result := h.DB.Model(&models.Reservation{}).Where("id = ?", id).Updates(updates)
 
 	if result.Error != nil {
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to update reservation", result.Error)
@@ -480,44 +544,47 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 
 	// Fetch and return updated reservation
 	type ReservationRow struct {
-		ReservationRef string
-		SpaceID        int64
-		SpaceName      string
-		UserID         string
-		UserName       string
-		UserEmail      string
-		UserPhone      *string
-		DateYMD        string
-		Hours          string
-		Notes          *string
-		TotalPrice     float64
-		PaymentStatus  string
-		CreatedAt      time.Time
-		UpdatedAt      time.Time
+		ID            int64
+		SpaceID       int64
+		SpaceName     string
+		UserID        string
+		UserName      string
+		UserEmail     string
+		UserPhone     *string
+		Status        string
+		PaymentStatus string
+		Notes         *string
+		DateYMD       string
+		Hours         string
+		TotalPrice    float64
+		CreatedAt     time.Time
+		UpdatedAt     time.Time
 	}
 
 	var row ReservationRow
-	err := h.DB.Table("time_slots ts").
+	err = h.DB.Table("reservations r").
 		Select(`
-			ts.reservation_ref,
-			ts.space_id,
+			r.id,
+			r.space_id,
 			s.name as space_name,
-			ts.user_id,
+			r.user_id,
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			ts.date_ymd,
-			json_agg(ts.hour_0_23 ORDER BY ts.hour_0_23) as hours,
-			MAX(ts.notes) as notes,
-			SUM(ts.price) as total_price,
-			MAX(ts.payment_status) as payment_status,
-			MIN(ts.created_at) as created_at,
-			MAX(ts.updated_at) as updated_at
+			r.status,
+			r.payment_status,
+			r.total_price,
+			r.notes,
+			MIN(ts.date_ymd) as date_ymd,
+			json_agg(ts.hour_0_23 ORDER BY ts.date_ymd, ts.hour_0_23) as hours,
+			r.created_at,
+			r.updated_at
 		`).
-		Joins("JOIN spaces s ON ts.space_id = s.id").
-		Joins("JOIN users u ON ts.user_id = u.id").
-		Where("ts.reservation_ref = ?", ref).
-		Group("ts.reservation_ref, ts.space_id, s.name, ts.user_id, u.name, u.email, u.phone, ts.date_ymd").
+		Joins("JOIN spaces s ON r.space_id = s.id").
+		Joins("JOIN users u ON r.user_id = u.id").
+		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
+		Where("r.id = ?", id).
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
 		Scan(&row).Error
 
 	if err != nil {
@@ -526,24 +593,27 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 	}
 
 	var hours []int
-	if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
-		utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
-		return
+	if row.Hours != "" {
+		if err := json.Unmarshal([]byte(row.Hours), &hours); err != nil {
+			utils.RespondError(w, http.StatusInternalServerError, "Failed to parse hours", err)
+			return
+		}
 	}
 
 	summary := models.ReservationSummary{
-		ReservationRef: row.ReservationRef,
-		SpaceID:        row.SpaceID,
-		SpaceName:      row.SpaceName,
-		UserID:         row.UserID,
-		UserName:       row.UserName,
-		UserEmail:      row.UserEmail,
-		DateYMD:        row.DateYMD,
-		Hours:          hours,
-		TotalPrice:     row.TotalPrice,
-		PaymentStatus:  row.PaymentStatus,
-		CreatedAt:      row.CreatedAt,
-		UpdatedAt:      row.UpdatedAt,
+		ID:            row.ID,
+		SpaceID:       row.SpaceID,
+		SpaceName:     row.SpaceName,
+		UserID:        row.UserID,
+		UserName:      row.UserName,
+		UserEmail:     row.UserEmail,
+		Status:        row.Status,
+		PaymentStatus: row.PaymentStatus,
+		DateYMD:       row.DateYMD,
+		Hours:         hours,
+		TotalPrice:    row.TotalPrice,
+		CreatedAt:     row.CreatedAt,
+		UpdatedAt:     row.UpdatedAt,
 	}
 
 	if row.UserPhone != nil {
@@ -556,14 +626,21 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 	utils.RespondJSON(w, http.StatusOK, summary)
 }
 
-// DeleteReservation handles DELETE /api/reservations/{ref}
-// Releases all slots associated with the reservation
+// DeleteReservation handles DELETE /api/reservations/{id}
+// Users can only delete their own reservations if payment_status is pending
+// Admins can delete any reservation
 func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
-	ref := vars["ref"]
+	idStr := vars["id"]
 
-	if ref == "" {
-		utils.RespondError(w, http.StatusBadRequest, "Reservation reference is required", nil)
+	if idStr == "" {
+		utils.RespondError(w, http.StatusBadRequest, "Reservation ID is required", nil)
+		return
+	}
+
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		utils.RespondError(w, http.StatusBadRequest, "Invalid reservation ID", err)
 		return
 	}
 
@@ -573,97 +650,63 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	// Get reservation's user ID
-	var reservationUserID string
-	if err := h.DB.Table("time_slots ts").
-		Select("ts.user_id").
-		Where("ts.reservation_ref = ?", ref).
-		Scan(&reservationUserID).Error; err != nil {
-		utils.RespondError(w, http.StatusInternalServerError, "Failed to get reservation user ID", err)
+	// Get reservation
+	var reservation models.Reservation
+	if err := h.DB.First(&reservation, id).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			utils.RespondError(w, http.StatusNotFound, "Reservation not found", nil)
+			return
+		}
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to get reservation", err)
 		return
 	}
 
-	// if user is not an admin of the space, return error
 	userID := r.Context().Value("userID").(string)
-	ishost := utils.IsSpaceAdmin(h.DB, userID, req.SpaceID)
-	if !ishost && reservationUserID != userID {
-		utils.RespondError(w, http.StatusForbidden, "You are not allowed to delete this reservation", nil)
-		return
+	isAdmin := utils.IsSpaceAdmin(h.DB, userID, reservation.SpaceID)
+
+	// Check permissions: users can only delete their own pending reservations
+	if !isAdmin {
+		if reservation.UserID != userID {
+			utils.RespondError(w, http.StatusForbidden, "You are not allowed to delete this reservation", nil)
+			return
+		}
+		if reservation.PaymentStatus != models.PaymentStatusPending {
+			utils.RespondError(w, http.StatusForbidden, "You can only delete reservations with pending payment status", nil)
+			return
+		}
 	}
 
-	// Release all slots (set to available, clear user_id, reservation_ref, notes)
-	result := h.DB.Model(&models.TimeSlot{}).
-		Where("reservation_ref = ?", ref).
-		Updates(map[string]interface{}{
-			"status":          models.SlotStatusAvailable,
-			"user_id":         nil,
-			"reservation_ref": nil,
-			"notes":           nil,
-		})
+	// Begin transaction to delete reservation and release slots
+	var slotsReleased int64
+	err = h.DB.Transaction(func(tx *gorm.DB) error {
+		// Release all slots associated with this reservation
+		result := tx.Model(&models.TimeSlot{}).
+			Where("reservation_id = ?", id).
+			Updates(map[string]interface{}{
+				"status":         models.SlotStatusAvailable,
+				"reservation_id": nil,
+			})
 
-	if result.Error != nil {
-		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete reservation", result.Error)
-		return
-	}
+		if result.Error != nil {
+			return result.Error
+		}
+		slotsReleased = result.RowsAffected
 
-	if result.RowsAffected == 0 {
-		utils.RespondError(w, http.StatusNotFound, "Reservation not found", nil)
+		// Delete the reservation record
+		if err := tx.Delete(&reservation).Error; err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete reservation", err)
 		return
 	}
 
 	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
 		"message":        "Reservation deleted successfully",
-		"slots_released": result.RowsAffected,
-	})
-}
-
-// ReleaseSlots handles POST /api/reservations/release
-// Releases specific hours from a reservation
-func (h *ReservationsHandler) ReleaseSlots(w http.ResponseWriter, r *http.Request) {
-	var req models.ReleaseSlotRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		utils.RespondError(w, http.StatusBadRequest, "Invalid request body", err)
-		return
-	}
-
-	if req.ReservationRef == "" {
-		utils.RespondError(w, http.StatusBadRequest, "reservation_ref is required", nil)
-		return
-	}
-	if len(req.Hours) == 0 {
-		utils.RespondError(w, http.StatusBadRequest, "hours is required and must not be empty", nil)
-		return
-	}
-
-	// if user is not an admin of the space, return error
-	userID := r.Context().Value("userID").(string)
-	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
-		// utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)
-		return
-	}
-
-	// Release specified slots
-	result := h.DB.Model(&models.TimeSlot{}).
-		Where("reservation_ref = ? AND hour_0_23 IN ?", req.ReservationRef, req.Hours).
-		Updates(map[string]interface{}{
-			"status":          models.SlotStatusAvailable,
-			"user_id":         nil,
-			"reservation_ref": nil,
-			"notes":           nil,
-		})
-
-	if result.Error != nil {
-		utils.RespondError(w, http.StatusInternalServerError, "Failed to release slots", result.Error)
-		return
-	}
-
-	if result.RowsAffected == 0 {
-		utils.RespondError(w, http.StatusNotFound, "No matching slots found to release", nil)
-		return
-	}
-
-	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
-		"message":        "Slots released successfully",
-		"slots_released": result.RowsAffected,
+		"slots_released": slotsReleased,
 	})
 }

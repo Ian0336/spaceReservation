@@ -57,8 +57,8 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 		var slots []models.TimeSlotWithDetails
 		query := h.DB.Table("time_slots ts").
 			Select(`
-				ts.id, ts.space_id, ts.user_id, ts.date_ymd, ts.hour_0_23,
-				ts.timezone, ts.status, ts.payment_status, ts.reservation_ref, ts.notes,
+				ts.id, ts.space_id, ts.date_ymd, ts.hour_0_23,
+				ts.timezone, ts.status, ts.price, ts.reservation_id, ts.notes,
 				ts.created_at, ts.updated_at,
 				s.name as space_name,
 				u.name as user_name,
@@ -66,7 +66,8 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 				u.phone as user_phone
 			`).
 			Joins("JOIN spaces s ON ts.space_id = s.id").
-			Joins("LEFT JOIN users u ON ts.user_id = u.id")
+			Joins("LEFT JOIN reservations r ON ts.reservation_id = r.id").
+			Joins("LEFT JOIN users u ON r.user_id = u.id")
 
 		if spaceID != "" {
 			query = query.Where("ts.space_id = ?", spaceID)
@@ -78,7 +79,7 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 			query = query.Where("ts.status = ?", status)
 		}
 		if userID != "" {
-			query = query.Where("ts.user_id = ?", userID)
+			query = query.Where("r.user_id = ?", userID)
 		}
 
 		query = query.Order("ts.date_ymd, ts.hour_0_23")
@@ -302,20 +303,6 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 	if req.Price != nil {
 		updates["price"] = *req.Price
 	}
-	if req.UserID != nil {
-		if *req.UserID == "" {
-			updates["user_id"] = nil
-		} else {
-			updates["user_id"] = *req.UserID
-		}
-	}
-	if req.ReservationRef != nil {
-		if *req.ReservationRef == "" {
-			updates["reservation_ref"] = nil
-		} else {
-			updates["reservation_ref"] = *req.ReservationRef
-		}
-	}
 	if req.Notes != nil {
 		if *req.Notes == "" {
 			updates["notes"] = nil
@@ -404,20 +391,6 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 	}
 	if req.Price != nil {
 		commonUpdates["price"] = *req.Price
-	}
-	if req.UserID != nil {
-		if *req.UserID == "" {
-			commonUpdates["user_id"] = nil
-		} else {
-			commonUpdates["user_id"] = *req.UserID
-		}
-	}
-	if req.ReservationRef != nil {
-		if *req.ReservationRef == "" {
-			commonUpdates["reservation_ref"] = nil
-		} else {
-			commonUpdates["reservation_ref"] = *req.ReservationRef
-		}
 	}
 	if req.Notes != nil {
 		if *req.Notes == "" {

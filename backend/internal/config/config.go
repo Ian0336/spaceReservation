@@ -12,6 +12,7 @@ type Config struct {
 	Database        DatabaseConfig
 	Server          ServerConfig
 	CORS            CORSConfig
+	Line            LineConfig
 	DefaultTimezone string
 }
 
@@ -34,6 +35,13 @@ type ServerConfig struct {
 // CORSConfig holds CORS configuration
 type CORSConfig struct {
 	AllowedOrigins []string
+}
+
+// LineConfig holds LINE configuration
+type LineConfig struct {
+	AccessToken string
+	URL         string
+	BankAccount string
 }
 
 // Load reads configuration from environment variables
@@ -68,6 +76,11 @@ func Load() (*Config, error) {
 		},
 		CORS: CORSConfig{
 			AllowedOrigins: allowedOrigins,
+		},
+		Line: LineConfig{
+			AccessToken: getEnv("LINE_CHANNEL_ACCESS_TOKEN", ""),
+			URL:         getEnv("LINE_CHANNEL_URL", ""),
+			BankAccount: getEnv("LINE_BANK_ACCOUNT", ""),
 		},
 		DefaultTimezone: getEnv("DEFAULT_TIMEZONE", "Asia/Taipei"),
 	}, nil

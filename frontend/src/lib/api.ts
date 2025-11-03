@@ -7,7 +7,6 @@ let globalAccessToken: string | null = null;
 
 // Set the access token for all API requests
 export function setAccessToken(token: string | null) {
-  console.log("setAccessToken", token);
   globalAccessToken = token;
 }
 
@@ -39,7 +38,6 @@ async function fetchAPI<T>(
   };
 
   // Add Authorization header if token is available
-  console.log("globalAccessToken", globalAccessToken);
   if (globalAccessToken) {
     headers['Authorization'] = `Bearer ${globalAccessToken}`;
   }
@@ -50,7 +48,6 @@ async function fetchAPI<T>(
   }
   
   try {
-    console.log("fetchAPI", url, headers);
     const response = await fetch(url, {
       ...options,
       headers,
@@ -205,8 +202,8 @@ export const reservationsAPI = {
     );
   },
   
-  // get: (ref: string) =>
-  //   fetchAPI<ReservationSummary>(`/reservations/${ref}`),
+  get: (id: number) =>
+    fetchAPI<ReservationSummary>(`/reservations/${id}`),
   
   create: (data: CreateReservationRequest) =>
     fetchAPI<ReservationSummary>('/reservations', {
@@ -214,21 +211,15 @@ export const reservationsAPI = {
       body: JSON.stringify(data),
     }),
   
-  update: (ref: string, data: { space_id: number; notes?: string; payment_status?: string }) =>
-    fetchAPI<ReservationSummary>(`/reservations/${ref}`, {
+  update: (id: number, data: { space_id: number; notes?: string; payment_status?: string; status?: string }) =>
+    fetchAPI<ReservationSummary>(`/reservations/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
   
-  delete: (ref: string, data: { space_id: number }) =>
-    fetchAPI<{ message: string; slots_released: number }>(`/reservations/${ref}`, {
+  delete: (id: number, data: { space_id: number }) =>
+    fetchAPI<{ message: string; slots_released: number }>(`/reservations/${id}`, {
       method: 'DELETE',
-      body: JSON.stringify(data),
-    }),
-  
-  releaseSlots: (data: { space_id: number; reservation_ref: string; hours: number[] }) =>
-    fetchAPI<{ message: string; slots_released: number }>('/reservations/release', {
-      method: 'POST',
       body: JSON.stringify(data),
     }),
 };

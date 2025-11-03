@@ -169,7 +169,7 @@ export default function ProfilePage() {
               />
             ) : (
               <div className="text-sm px-3 py-2 rounded border border-border">
-                {user.email || '未設定'}
+                {user.email || '必須填寫'}
               </div>
             )}
           </div>
@@ -189,7 +189,7 @@ export default function ProfilePage() {
               />
             ) : (
               <div className="text-sm px-3 py-2 rounded border border-border">
-                {user.phone || '未設定'}
+                {user.phone || '必須填寫'}
               </div>
             )}
           </div>

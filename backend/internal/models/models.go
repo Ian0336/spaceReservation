@@ -24,6 +24,15 @@ const (
 	PaymentStatusNA        PaymentStatus = "n/a" // Not applicable (e.g., for blocked slots)
 )
 
+// ReservationStatus represents the status of a reservation
+type ReservationStatus string
+
+const (
+	ReservationStatusUnsentNotice ReservationStatus = "unsent_notice"
+	ReservationStatusSentNotice   ReservationStatus = "sent_notice"
+	ReservationStatusCancelled    ReservationStatus = "cancelled"
+)
+
 // Space represents a reservable space
 type Space struct {
 	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
@@ -78,25 +87,46 @@ func (SpaceAdmin) TableName() string {
 	return "space_admins"
 }
 
-// TimeSlot represents a single hour slot for a space
-type TimeSlot struct {
-	ID             int64         `gorm:"primaryKey;autoIncrement" json:"id"`
-	SpaceID        int64         `gorm:"not null;index:idx_slots_space_day,priority:1;index:idx_slots_status_day,priority:2;uniqueIndex:ux_slot,priority:1" json:"space_id"`
-	UserID         *string       `gorm:"type:varchar(64);index" json:"user_id,omitempty"`
-	DateYMD        string        `gorm:"type:date;not null;index:idx_slots_space_day,priority:2;index:idx_slots_status_day,priority:3;uniqueIndex:ux_slot,priority:2" json:"date_ymd"`
-	Hour0_23       int           `gorm:"column:hour_0_23;type:smallint;not null;check:hour_0_23 >= 0 AND hour_0_23 <= 23;uniqueIndex:ux_slot,priority:3" json:"hour_0_23"`
-	Timezone       string        `gorm:"not null;default:Asia/Taipei" json:"timezone"`
-	Status         SlotStatus    `gorm:"type:slot_status;not null;default:available;index:idx_slots_status_day,priority:1" json:"status"`
-	PaymentStatus  PaymentStatus `gorm:"type:payment_status;not null;default:n/a;index" json:"payment_status"`
-	Price          float64       `gorm:"type:numeric(10,2);not null;default:0" json:"price"`
-	ReservationRef *string       `gorm:"index" json:"reservation_ref,omitempty"`
-	Notes          *string       `json:"notes,omitempty"`
-	CreatedAt      time.Time     `json:"created_at"`
-	UpdatedAt      time.Time     `json:"updated_at"`
+// Reservation stores only reservation/order data, not slot ids
+type Reservation struct {
+	ID            int64             `gorm:"primaryKey;autoIncrement" json:"id"`
+	SpaceID       int64             `gorm:"not null;index" json:"space_id"`
+	UserID        string            `gorm:"type:varchar(64);not null;index" json:"user_id"`
+	Status        ReservationStatus `gorm:"type:reservation_status;not null;default:unsent_notice;index" json:"status"`
+	PaymentStatus PaymentStatus     `gorm:"type:payment_status;not null;default:pending;index" json:"payment_status"`
+	TotalPrice    float64           `gorm:"type:numeric(10,2);not null;default:0" json:"total_price"`
+	Notes         *string           `json:"notes,omitempty"`
+	CreatedAt     time.Time         `json:"created_at"`
+	UpdatedAt     time.Time         `json:"updated_at"`
 
 	// Relations
-	Space *Space `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
-	User  *User  `gorm:"foreignKey:UserID;constraint:OnDelete:SET NULL" json:"-"`
+	Space     *Space     `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
+	User      *User      `gorm:"foreignKey:UserID;constraint:OnDelete:CASCADE" json:"-"`
+	TimeSlots []TimeSlot `gorm:"foreignKey:ReservationID" json:"-"`
+}
+
+// TableName specifies the table name for Reservation
+func (Reservation) TableName() string {
+	return "reservations"
+}
+
+// TimeSlot represents a single hour slot for a space
+type TimeSlot struct {
+	ID            int64      `gorm:"primaryKey;autoIncrement" json:"id"`
+	SpaceID       int64      `gorm:"not null;index:idx_slots_space_day,priority:1;index:idx_slots_status_day,priority:2;uniqueIndex:ux_slot,priority:1" json:"space_id"`
+	DateYMD       string     `gorm:"type:date;not null;index:idx_slots_space_day,priority:2;index:idx_slots_status_day,priority:3;uniqueIndex:ux_slot,priority:2" json:"date_ymd"`
+	Hour0_23      int        `gorm:"column:hour_0_23;type:smallint;not null;check:hour_0_23 >= 0 AND hour_0_23 <= 23;uniqueIndex:ux_slot,priority:3" json:"hour_0_23"`
+	Timezone      string     `gorm:"not null;default:Asia/Taipei" json:"timezone"`
+	Status        SlotStatus `gorm:"type:slot_status;not null;default:available;index:idx_slots_status_day,priority:1" json:"status"`
+	Price         float64    `gorm:"type:numeric(10,2);not null;default:0" json:"price"`
+	Notes         *string    `json:"notes,omitempty"`
+	ReservationID *int64     `gorm:"index;check:status != 'reserved' OR reservation_id IS NOT NULL" json:"reservation_id,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+
+	// Relations
+	Space       *Space       `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
+	Reservation *Reservation `gorm:"foreignKey:ReservationID;constraint:OnDelete:SET NULL" json:"-"`
 }
 
 // TableName specifies the table name for TimeSlot
@@ -115,22 +145,23 @@ type TimeSlotWithDetails struct {
 	UserPhone *string `json:"user_phone,omitempty"`
 }
 
-// ReservationSummary groups slots by reservation reference
+// ReservationSummary includes reservation info with slot details
 type ReservationSummary struct {
-	ReservationRef string    `json:"reservation_ref"`
-	SpaceID        int64     `json:"space_id"`
-	SpaceName      string    `json:"space_name"`
-	UserID         string    `json:"user_id"`
-	UserName       string    `json:"user_name"`
-	UserEmail      string    `json:"user_email"`
-	UserPhone      string    `json:"user_phone,omitempty"`
-	DateYMD        string    `json:"date_ymd"`
-	Hours          []int     `json:"hours"`
-	Notes          string    `json:"notes,omitempty"`
-	TotalPrice     float64   `json:"total_price"`
-	PaymentStatus  string    `json:"payment_status"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID            int64     `json:"id"`
+	SpaceID       int64     `json:"space_id"`
+	SpaceName     string    `json:"space_name"`
+	UserID        string    `json:"user_id"`
+	UserName      string    `json:"user_name"`
+	UserEmail     string    `json:"user_email"`
+	UserPhone     string    `json:"user_phone,omitempty"`
+	Status        string    `json:"status"`
+	PaymentStatus string    `json:"payment_status"`
+	Notes         string    `json:"notes,omitempty"`
+	DateYMD       string    `json:"date_ymd"` // Date of the first slot
+	Hours         []int     `json:"hours"`
+	TotalPrice    float64   `json:"total_price"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 }
 
 // DTOs for API requests
@@ -182,13 +213,11 @@ type CreateSlotsRequest struct {
 
 // UpdateSlotRequest for updating a single slot
 type UpdateSlotRequest struct {
-	Status         *string  `json:"status,omitempty"`
-	SpaceID        int64    `json:"space_id,omitempty"`
-	PaymentStatus  *string  `json:"payment_status,omitempty"`
-	Price          *float64 `json:"price,omitempty"`
-	UserID         *string  `json:"user_id,omitempty"`
-	ReservationRef *string  `json:"reservation_ref,omitempty"`
-	Notes          *string  `json:"notes,omitempty"`
+	Status        *string  `json:"status,omitempty"`
+	SpaceID       int64    `json:"space_id,omitempty"`
+	PaymentStatus *string  `json:"payment_status,omitempty"`
+	Price         *float64 `json:"price,omitempty"`
+	Notes         *string  `json:"notes,omitempty"`
 }
 
 // CreateReservationRequest for creating a new reservation
@@ -201,10 +230,12 @@ type CreateReservationRequest struct {
 }
 
 // UpdateReservationRequest for updating reservation details
+// Note: Admin cannot update reservation slots, only can delete reservation to change slots
 type UpdateReservationRequest struct {
 	SpaceID       int64   `json:"space_id"`
 	Notes         *string `json:"notes,omitempty"`
 	PaymentStatus *string `json:"payment_status,omitempty"`
+	Status        *string `json:"status,omitempty"`
 }
 
 // DeleteReservationRequest for deleting a reservation
@@ -212,24 +243,15 @@ type DeleteReservationRequest struct {
 	SpaceID int64 `json:"space_id"`
 }
 
-// ReleaseSlotRequest for releasing specific hours from a reservation
-type ReleaseSlotRequest struct {
-	SpaceID        int64  `json:"space_id"`
-	ReservationRef string `json:"reservation_ref"`
-	Hours          []int  `json:"hours"`
-}
-
 // BatchUpdateSlotsRequest for updating multiple slots at once
 type BatchUpdateSlotsRequest struct {
-	SlotIDs        []int64    `json:"slot_ids"`
-	SpaceID        int64      `json:"space_id,omitempty"`
-	Status         *string    `json:"status,omitempty"`
-	PaymentStatus  *string    `json:"payment_status,omitempty"`
-	Price          *float64   `json:"price,omitempty"`  // Single price for all slots
-	Prices         []*float64 `json:"prices,omitempty"` // Individual prices per slot (array must match SlotIDs length)
-	UserID         *string    `json:"user_id,omitempty"`
-	ReservationRef *string    `json:"reservation_ref,omitempty"`
-	Notes          *string    `json:"notes,omitempty"`
+	SlotIDs       []int64    `json:"slot_ids"`
+	SpaceID       int64      `json:"space_id,omitempty"`
+	Status        *string    `json:"status,omitempty"`
+	PaymentStatus *string    `json:"payment_status,omitempty"`
+	Price         *float64   `json:"price,omitempty"`  // Single price for all slots
+	Prices        []*float64 `json:"prices,omitempty"` // Individual prices per slot (array must match SlotIDs length)
+	Notes         *string    `json:"notes,omitempty"`
 }
 
 // LoginRequest for login

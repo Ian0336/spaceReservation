@@ -38,6 +38,7 @@ export default function ReservationsPage() {
       loadReservations();
     }
   }, [liffLoading, loadReservations, userId]);
+  
 
   
 
@@ -45,7 +46,7 @@ export default function ReservationsPage() {
     if (!confirm('確定要取消這個預約嗎？')) return;
 
     try {
-      await reservationsAPI.delete(reservation.reservation_ref, {
+      await reservationsAPI.delete(reservation.id, {
         space_id: reservation.space_id,
       });
       await loadReservations();
@@ -68,6 +69,20 @@ export default function ReservationsPage() {
       return value;
     }
   };
+  // 顯示取消按鈕：僅當預約未付款且今天或未來日期（未過期）時
+  const showCancelButton = (reservation: ReservationSummary) => {
+    // unpaid: payment_status is 'pending'
+    // not expired: date_ymd (yyy-mm-dd) >= today
+    if (reservation.payment_status !== 'pending') return false;
+    if (!reservation.date_ymd) return false;
+    const today = new Date();
+    const resDate = new Date(reservation.date_ymd);
+    // zero out the time for both dates
+    today.setHours(0,0,0,0);
+    resDate.setHours(0,0,0,0);
+
+    return resDate >= today;
+  };
 
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
@@ -84,12 +99,11 @@ export default function ReservationsPage() {
         ) : reservations.length > 0 ? (
           reservations.map((reservation) => (
             <article
-              key={reservation.reservation_ref}
+              key={reservation.id}
               className="rounded-lg border border-border bg-card text-card-foreground shadow-sm p-4 space-y-2"
             >
               <header className="flex justify-between items-center">
                 <h2 className="text-sm font-semibold underline"><Link href={`/${reservation.space_id}`}>{reservation.space_name}</Link></h2>
-                <span className="text-xs opacity-70">#{reservation.reservation_ref}</span>
               </header>
               <p className="text-sm">{formatDateSafe(reservation.date_ymd.split("T")[0])}</p>
               <p className="text-sm">
@@ -121,12 +135,14 @@ export default function ReservationsPage() {
                 </p>
               )}
               <div className="flex gap-2 pt-2">
-                <button
+                {showCancelButton(reservation) && (
+                  <button
                   onClick={() => handleCancelReservation(reservation)}
                   className="px-3 py-1.5 text-xs rounded border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
-                >
-                  Cancel Reservation
-                </button>
+                  >
+                    Cancel Reservation
+                  </button>
+                )}
               </div>
             </article>
           ))

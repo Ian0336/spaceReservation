@@ -64,17 +64,71 @@
 
 - [ ] Line Message API Integration
   - [ ] Integrate LINE Notify or push API for reservation confirmations/cancellations
-  - [ ] Allow admin to configure LINE integration for each space
 
 - [ ] Backend: Spaces
   - [ ] Add size, description, and equipment fields to spaces table/model
   - [ ] Expose these in spaces API endpoints
   - [ ] Show on main page and admin interface
 
+- [ ] backend: Redesign reservation DB schema
+  - [ ] Add a Reservation struct/table to only store the reservation/order info (not slot ids)
+    - [ ] 
+      ```go
+      // Reservation: stores only reservation/order data, not slot ids
+      type Reservation struct {
+        ID             int64             `gorm:"primaryKey;autoIncrement"`
+        SpaceID        int64             `gorm:"not null;index"`
+        UserID         string            `gorm:"type:varchar(64);not null;index"`
+        Status         ReservationStatus `gorm:"type:reservation_status;not null;default:pending;index"`
+        PaymentStatus  PaymentStatus     `gorm:"type:payment_status;not null;default:pending;index"`
+        Notes          *string
+        CreatedAt      time.Time
+        UpdatedAt      time.Time
+
+        // HasMany (TimeSlot holds ReservationID fk; still queried by GORM)
+        TimeSlots []TimeSlot `gorm:"foreignKey:ReservationID" json:"-"`
+      }
+      func (Reservation) TableName() string { return "reservations" }
+      ```
+  - [ ] Update TimeSlot struct/table to add ReservationID — marks which reservation occupies a slot
+    - [ ] 
+      ```go
+      type TimeSlot struct {
+        ID        int64      `gorm:"primaryKey;autoIncrement"`
+        SpaceID   int64      `gorm:"not null;index:idx_slots_space_day,priority:1;uniqueIndex:ux_slot,priority:1"`
+        DateYMD   string     `gorm:"type:date;not null;index:idx_slots_space_day,priority:2;uniqueIndex:ux_slot,priority:2"`
+        Hour0_23  int        `gorm:"type:smallint;not null;check:hour_0_23 >= 0 AND hour_0_23 <= 23;uniqueIndex:ux_slot,priority:3"`
+        Timezone  string     `gorm:"not null;default:Asia/Taipei"`
+        Status    SlotStatus `gorm:"type:slot_status;not null;default:available;index:idx_slots_status_day,priority:1"`
+        Price     float64    `gorm:"type:numeric(10,2);not null;default:0"`
+        Notes     *string
+        CreatedAt time.Time
+        UpdatedAt time.Time
+        // New: which reservation is occupying this slot; only set if reserved
+        ReservationID *int64 `gorm:"index" json:"reservation_id,omitempty"`
+
+        Space       *Space       `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
+        Reservation *Reservation `gorm:"foreignKey:ReservationID;constraint:OnDelete:SET NULL" json:"-"`
+      }
+      func (TimeSlot) TableName() string { return "time_slots" }
+      ```
+  - [ ] need to add a contraint that if slot's status is reserved, then the reservation_id must be set.
+  - [ ] Change reservation deletion logic so:
+    - [ ] Users can only delete/cancel their own reservations, and only if not yet paid (PaymentStatus = pending)
+    - [ ] admin can not update reservation slots. just can delete reservation while wanna change the reservation slots.
+
+
+
 - [ ] Main Webpage Improvements
-  - [ ] Only display reservation slots from today onward
-  - [ ] Hide expired dates from main calendar view
-  - [ ] "My reservations" should not display expired reservations by default
+  - [x] Only display reservation slots from today onward
+  - [x] Hide expired dates from main calendar view
+  - [ ] "My reservations" should not display expired reservations by default 
+
+- [ ] Backend: Prevent expired reservation cancellation
+  - [ ] Do not allow user/admin to cancel ("取消") reservations for time slots that are in the past (`date_ymd` + `hour_0_23` < now)
+  - [ ] Return clear error message if cancellation is attempted on an expired/過期 reservation
+  - [ ] Add unit/integration tests for this rule
+  - [ ] Show frontend error (modal/toast) if user tries to cancel expired reservation
 
 
 - [ ] Deployment

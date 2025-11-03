@@ -12,7 +12,6 @@ type SlotModalProps = {
   onClose: () => void;
   onChange: (field: keyof ReservationFormState, value: string) => void;
   onSave: (event: FormEvent<HTMLFormElement>) => void;
-  onRelease: () => void;
   onDeleteReservation: () => void;
   onUpdatePrice: (price: number) => void;
   onToggleBlocked: () => void;
@@ -23,13 +22,11 @@ function ReservationDetailsForm({
   formState,
   onChange,
   onSubmit,
-  onRelease,
   onDeleteReservation,
 }: {
   formState: ReservationFormState;
   onChange: (field: keyof ReservationFormState, value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  onRelease: () => void;
   onDeleteReservation: () => void;
 }) {
   return (
@@ -67,22 +64,13 @@ function ReservationDetailsForm({
         >
           更新預約
         </button>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onRelease}
-            className="rounded border border-border px-4 py-2 text-xs font-semibold uppercase tracking-wide"
-          >
-            釋出此時段
-          </button>
-          <button
-            type="button"
-            onClick={onDeleteReservation}
-            className="rounded border border-destructive px-4 py-2 text-xs font-semibold uppercase tracking-wide text-destructive hover:bg-destructive hover:text-destructive-foreground transition"
-          >
-            取消整筆預約
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onDeleteReservation}
+          className="rounded border border-destructive px-4 py-2 text-xs font-semibold uppercase tracking-wide text-destructive hover:bg-destructive hover:text-destructive-foreground transition"
+        >
+          取消整筆預約
+        </button>
       </div>
     </form>
   );
@@ -152,7 +140,6 @@ export default function SlotModal({
   onClose,
   onChange,
   onSave,
-  onRelease,
   onDeleteReservation,
   onUpdatePrice,
   onToggleBlocked,
@@ -217,7 +204,6 @@ export default function SlotModal({
                   formState={formState}
                   onChange={onChange}
                   onSubmit={onSave}
-                  onRelease={onRelease}
                   onDeleteReservation={onDeleteReservation}
                 />
               </>

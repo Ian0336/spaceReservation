@@ -46,22 +46,21 @@ function buildSlots(
         hour, 
         status: "blocked" as TimeSlotStatus, 
         slotId: slot.id,
-        paymentStatus: slot.payment_status,
         price: slot.price ?? 0,
       };
     }
 
-    if (slot.status === "reserved" && slot.reservation_ref) {
-      const reservation = reservations.get(slot.reservation_ref);
+    if (slot.status === "reserved" && slot.reservation_id) {
+      const reservation = reservations.get(slot.reservation_id.toString());
       if (reservation) {
         // Convert to frontend Reservation format
         const frontendReservation: Reservation = {
-          id: reservation.reservation_ref,
+          id: reservation.id,
           space: reservation.space_name,
           date: reservation.date_ymd,
           hours: reservation.hours,
-          status: "confirmed",
-          paymentStatus: slot.payment_status,
+          status: reservation.status,
+          paymentStatus: reservation.payment_status,
           contactName: reservation.user_name,
           contactEmail: reservation.user_email,
           notes: reservation.notes,
@@ -71,7 +70,7 @@ function buildSlots(
           hour,
           status: "reserved" as TimeSlotStatus,
           slotId: slot.id,
-          paymentStatus: slot.payment_status,
+          paymentStatus: reservation.payment_status,
           price: slot.price ?? 0,
           reservation: frontendReservation,
         };
@@ -82,7 +81,6 @@ function buildSlots(
       hour, 
       status: "available" as TimeSlotStatus, 
       slotId: slot.id,
-      paymentStatus: slot.payment_status,
       price: slot.price ?? 0,
     };
   });
@@ -147,7 +145,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     contactEmail: "",
     notes: "",
     price: 0,
-    status: "confirmed",
+    status: "unsent_notice",
   });
 
   const selectedDate = parseISODate(selectedDateIso);
@@ -179,7 +177,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
       
       if (reservationsData) {
         (reservationsData as ReservationSummary[]).forEach((res) => {
-          reservationsMap.set(res.reservation_ref, res);
+          reservationsMap.set(res.id.toString(), res);
         });
       }
 
@@ -276,7 +274,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         contactName: "",
         contactEmail: "",
         notes: "",
-        status: "confirmed",
+        status: "unsent_notice",
         paymentStatus: activeSlot?.paymentStatus,
         price: activeSlot?.price ?? 0,
       });
@@ -338,6 +336,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         space_id: spaceIdNumber,
         notes: coerceNotes(formState.notes),
         payment_status: formState.paymentStatus,
+        status: formState.status,
       });
       
       // Reload slots
@@ -348,29 +347,6 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
       const error = err as APIError;
       toast.error(error.message || "更新預約失敗");
       console.error("Failed to update reservation:", err);
-    }
-  };
-
-  const handleReleaseSlot = async () => {
-    if (!selectedReservation || activeHour === null) {
-      return;
-    }
-
-    try {
-      await reservationsAPI.releaseSlots({
-        reservation_ref: selectedReservation.id,
-        hours: [activeHour],
-        space_id: spaceIdNumber,
-      });
-      
-      // Reload slots
-      await loadSlots();
-      handleCloseModal();
-      setSelectedHours([]);
-    } catch (err) {
-      const error = err as APIError;
-      toast.error(error.message || "釋放時段失敗");
-      console.error("Failed to release slot:", err);
     }
   };
 
@@ -697,7 +673,6 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         onClose={handleCloseModal}
         onChange={handleReservationChange}
         onSave={handleSaveReservation}
-        onRelease={handleReleaseSlot}
         onDeleteReservation={handleDeleteReservation}
         onUpdatePrice={handleUpdatePrice}
         onToggleBlocked={handleToggleBlocked}

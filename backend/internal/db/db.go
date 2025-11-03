@@ -75,11 +75,24 @@ func (db *DB) InitSchema() error {
 		return fmt.Errorf("failed to create payment_status enum type: %w", err)
 	}
 
+	// Create reservation_status enum type if it doesn't exist
+	err = db.Exec(`
+		DO $$ BEGIN
+			CREATE TYPE reservation_status AS ENUM ('unsent_notice','sent_notice','confirmed','cancelled');
+		EXCEPTION
+			WHEN duplicate_object THEN null;
+		END $$;
+	`).Error
+	if err != nil {
+		return fmt.Errorf("failed to create reservation_status enum type: %w", err)
+	}
+
 	// Run auto-migration for all models
 	err = db.AutoMigrate(
 		&models.Space{},
 		&models.User{},
 		&models.SpaceAdmin{},
+		&models.Reservation{},
 		&models.TimeSlot{},
 	)
 	if err != nil {
@@ -95,6 +108,24 @@ func (db *DB) InitSchema() error {
 	`).Error
 	if err != nil {
 		return fmt.Errorf("failed to create additional indexes: %w", err)
+	}
+
+	// Add constraint: if slot status is reserved, reservation_id must be set
+	// Note: GORM check constraint might not work perfectly, so we add it manually
+	err = db.Exec(`
+		DO $$ BEGIN
+			IF NOT EXISTS (
+				SELECT 1 FROM pg_constraint 
+				WHERE conname = 'check_reserved_has_reservation_id'
+			) THEN
+				ALTER TABLE time_slots 
+				ADD CONSTRAINT check_reserved_has_reservation_id 
+				CHECK (status != 'reserved' OR reservation_id IS NOT NULL);
+			END IF;
+		END $$;
+	`).Error
+	if err != nil {
+		return fmt.Errorf("failed to add reservation_id constraint: %w", err)
 	}
 
 	log.Println("Database schema initialized successfully")

@@ -47,6 +47,9 @@ func main() {
 	authHandler := handlers.NewAuthHandler(gormDB)
 	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST")
 
+	// LINE handler (for messaging)
+	// lineHandler := handlers.NewLineHandler(cfg)
+
 	// Spaces endpoints
 	spacesHandler := handlers.NewSpacesHandler(gormDB)
 	spacesAPI := api.PathPrefix("/spaces").Subrouter()
@@ -85,10 +88,9 @@ func main() {
 	reservationsAPI.Use(authHandler.AuthMiddleware)
 	reservationsAPI.HandleFunc("", reservationsHandler.ListReservations).Methods("GET")
 	reservationsAPI.HandleFunc("", reservationsHandler.CreateReservation).Methods("POST")
-	reservationsAPI.HandleFunc("/release", reservationsHandler.ReleaseSlots).Methods("POST")
-	// reservationsAPI.HandleFunc("/{ref}", reservationsHandler.GetReservation).Methods("GET")
-	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.UpdateReservation).Methods("PUT")
-	reservationsAPI.HandleFunc("/{ref}", reservationsHandler.DeleteReservation).Methods("DELETE")
+	reservationsAPI.HandleFunc("/{id}", reservationsHandler.GetReservation).Methods("GET")
+	reservationsAPI.HandleFunc("/{id}", reservationsHandler.UpdateReservation).Methods("PUT")
+	reservationsAPI.HandleFunc("/{id}", reservationsHandler.DeleteReservation).Methods("DELETE")
 
 	// Health check endpoint
 	router.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {

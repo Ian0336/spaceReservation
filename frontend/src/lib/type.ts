@@ -24,17 +24,17 @@ export interface User {
 
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded' | 'n/a';
 
+export type ReservationStatus = 'unsent_notice' | 'sent_notice' | 'cancelled';
+
 export interface TimeSlot {
   id: number;
   space_id: number;
-  user_id?: string;
   date_ymd: string;
   hour_0_23: number;
   timezone: string;
   status: 'available' | 'reserved' | 'blocked';
-  payment_status: PaymentStatus;
   price: number;
-  reservation_ref?: string;
+  reservation_id?: number;
   notes?: string;
   created_at: string;
   updated_at: string;
@@ -48,18 +48,19 @@ export interface TimeSlotWithDetails extends TimeSlot {
 }
 
 export interface ReservationSummary {
-  reservation_ref: string;
+  id: number;
   space_id: number;
   space_name: string;
   user_id: string;
   user_name: string;
   user_email: string;
   user_phone?: string;
+  status: ReservationStatus;
+  payment_status: PaymentStatus;
+  notes?: string;
   date_ymd: string;
   hours: number[];
-  notes?: string;
   total_price: number;
-  payment_status: PaymentStatus;
   created_at: string;
   updated_at: string;
 }
@@ -85,18 +86,13 @@ export interface UpdateSlotRequest {
   payment_status?: PaymentStatus;
   price?: number;
   space_id: number;
-  user_id?: string;
-  reservation_ref?: string;
   notes?: string;
 }
-
-
-export type ReservationStatus = "confirmed" | "cancelled";
 
 export type TimeSlotStatus = "available" | "reserved" | "cancelled" | "blocked" | "paid";
 
 export type Reservation = {
-  id: string;
+  id: number;
   space: string;
   date: string; // ISO yyyy-mm-dd
   hours: number[];

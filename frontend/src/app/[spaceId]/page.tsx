@@ -238,7 +238,6 @@ export default function Home({ params }: { params: { spaceId: string } }) {
     );
   }
   const totalPrice = selectedHours.reduce((acc, hour) => acc + (slots?.find((slot) => slot.hour_0_23 === hour)?.price ?? 0), 0);
-  console.log(totalPrice);
   
   return (
     <div className="flex flex-col bg-background text-foreground h-full">

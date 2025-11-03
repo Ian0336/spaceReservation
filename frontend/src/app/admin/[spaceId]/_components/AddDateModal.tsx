@@ -242,7 +242,6 @@ export default function AddDateModal({
                     className="w-full rounded border border-border bg-background px-1.5 py-1 text-xs"
                     value={priceValue}
                     onChange={(e) => updateHourPrice(hour, e.target.value)}
-                    disabled={isBlocked}
                   />
                 </div>
               );

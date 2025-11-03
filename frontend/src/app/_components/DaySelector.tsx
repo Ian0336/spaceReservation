@@ -10,16 +10,16 @@ type DaySelectorProps = {
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function startOfWeek(date: Date): Date {
-  const d = new Date(date);
-  const day = (d.getDay() + 6) % 7; // convert Sunday=0 to 6
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - day);
-  return d;
-}
+// function startOfWeek(date: Date): Date {
+//   const d = new Date(date);
+//   const day = (d.getDay() + 6) % 7; // convert Sunday=0 to 6
+//   d.setHours(0, 0, 0, 0);
+//   d.setDate(d.getDate() - day);
+//   return d;
+// }
 
 export default function DaySelector({ selectedDate, onSelect, days }: DaySelectorProps) {
-  const weekStart = startOfWeek(new Date());
+  const weekStart = (new Date());
   if (!days) {
     days = Array.from({ length: 14 }, (_, i) => {
       const dt = new Date(weekStart);
