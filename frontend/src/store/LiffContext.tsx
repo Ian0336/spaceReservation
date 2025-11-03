@@ -42,7 +42,6 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
         const p = await liff.getProfile();
         setProfile(p);
         setIsLoggedIn(true);
-        console.log("LINE Token:", lineToken);
 
         // Login to backend with LINE token to get backend access token
         try {

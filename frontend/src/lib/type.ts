@@ -24,7 +24,7 @@ export interface User {
 
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'refunded' | 'n/a';
 
-export type ReservationStatus = 'unsent_notice' | 'sent_notice' | 'cancelled';
+export type ReservationStatus = 'unsent' | 'processing' | 'sent' | 'cancelled';
 
 export interface TimeSlot {
   id: number;

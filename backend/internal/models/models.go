@@ -24,13 +24,13 @@ const (
 	PaymentStatusNA        PaymentStatus = "n/a" // Not applicable (e.g., for blocked slots)
 )
 
-// ReservationStatus represents the status of a reservation
-type ReservationStatus string
+// ReservationNoticeStatus represents the status of reservation notices
+type ReservationNoticeStatus string
 
 const (
-	ReservationStatusUnsentNotice ReservationStatus = "unsent_notice"
-	ReservationStatusSentNotice   ReservationStatus = "sent_notice"
-	ReservationStatusCancelled    ReservationStatus = "cancelled"
+	ReservationNoticeStatusUnsent     ReservationNoticeStatus = "unsent"
+	ReservationNoticeStatusProcessing ReservationNoticeStatus = "processing"
+	ReservationNoticeStatusSent       ReservationNoticeStatus = "sent"
 )
 
 // Space represents a reservable space
@@ -89,15 +89,15 @@ func (SpaceAdmin) TableName() string {
 
 // Reservation stores only reservation/order data, not slot ids
 type Reservation struct {
-	ID            int64             `gorm:"primaryKey;autoIncrement" json:"id"`
-	SpaceID       int64             `gorm:"not null;index" json:"space_id"`
-	UserID        string            `gorm:"type:varchar(64);not null;index" json:"user_id"`
-	Status        ReservationStatus `gorm:"type:reservation_status;not null;default:unsent_notice;index" json:"status"`
-	PaymentStatus PaymentStatus     `gorm:"type:payment_status;not null;default:pending;index" json:"payment_status"`
-	TotalPrice    float64           `gorm:"type:numeric(10,2);not null;default:0" json:"total_price"`
-	Notes         *string           `json:"notes,omitempty"`
-	CreatedAt     time.Time         `json:"created_at"`
-	UpdatedAt     time.Time         `json:"updated_at"`
+	ID            int64                   `gorm:"primaryKey;autoIncrement" json:"id"`
+	SpaceID       int64                   `gorm:"not null;index" json:"space_id"`
+	UserID        string                  `gorm:"type:varchar(64);not null;index" json:"user_id"`
+	NoticeStatus  ReservationNoticeStatus `gorm:"type:reservation_notice_status;not null;default:unsent;index" json:"notice_status"`
+	PaymentStatus PaymentStatus           `gorm:"type:payment_status;not null;default:pending;index" json:"payment_status"`
+	TotalPrice    float64                 `gorm:"type:numeric(10,2);not null;default:0" json:"total_price"`
+	Notes         *string                 `json:"notes,omitempty"`
+	CreatedAt     time.Time               `json:"created_at"`
+	UpdatedAt     time.Time               `json:"updated_at"`
 
 	// Relations
 	Space     *Space     `gorm:"foreignKey:SpaceID;constraint:OnDelete:CASCADE" json:"-"`
@@ -154,7 +154,7 @@ type ReservationSummary struct {
 	UserName      string    `json:"user_name"`
 	UserEmail     string    `json:"user_email"`
 	UserPhone     string    `json:"user_phone,omitempty"`
-	Status        string    `json:"status"`
+	NoticeStatus  string    `json:"notice_status"`
 	PaymentStatus string    `json:"payment_status"`
 	Notes         string    `json:"notes,omitempty"`
 	DateYMD       string    `json:"date_ymd"` // Date of the first slot
@@ -271,4 +271,9 @@ type SpaceAdminWithDetails struct {
 	SpaceName *string `json:"space_name,omitempty"`
 	UserName  *string `json:"user_name,omitempty"`
 	UserEmail *string `json:"user_email,omitempty"`
+}
+
+// NotificationPayload represents the payload from PostgreSQL NOTIFY
+type NotificationPayload struct {
+	ReservationID int64 `json:"reservation_id"`
 }

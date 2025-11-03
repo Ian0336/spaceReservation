@@ -75,16 +75,16 @@ func (db *DB) InitSchema() error {
 		return fmt.Errorf("failed to create payment_status enum type: %w", err)
 	}
 
-	// Create reservation_status enum type if it doesn't exist
+	// Create reservation_notice_status enum type if it doesn't exist
 	err = db.Exec(`
 		DO $$ BEGIN
-			CREATE TYPE reservation_status AS ENUM ('unsent_notice','sent_notice','confirmed','cancelled');
+			CREATE TYPE reservation_notice_status AS ENUM ('unsent','processing','sent');
 		EXCEPTION
 			WHEN duplicate_object THEN null;
 		END $$;
 	`).Error
 	if err != nil {
-		return fmt.Errorf("failed to create reservation_status enum type: %w", err)
+		return fmt.Errorf("failed to create reservation_notice_status enum type: %w", err)
 	}
 
 	// Run auto-migration for all models

@@ -7,6 +7,7 @@ import (
 	"spaceReservation/internal/config"
 	"spaceReservation/internal/db"
 	"spaceReservation/internal/handlers"
+	"spaceReservation/internal/workers"
 
 	"github.com/gorilla/mux"
 	"github.com/rs/cors"
@@ -42,6 +43,14 @@ func main() {
 
 	// Get GORM DB instance
 	gormDB := database.DB
+
+	// Start message worker to listen for PostgreSQL NOTIFY and poll for unsent reservations
+	messageWorker := workers.NewMessageWorker(cfg, gormDB)
+	go func() {
+		if err := messageWorker.Run(); err != nil {
+			log.Printf("Message worker error: %v", err)
+		}
+	}()
 
 	// Auth endpoints
 	authHandler := handlers.NewAuthHandler(gormDB)

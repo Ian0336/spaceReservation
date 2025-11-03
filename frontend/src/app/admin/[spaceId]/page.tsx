@@ -145,7 +145,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
     contactEmail: "",
     notes: "",
     price: 0,
-    status: "unsent_notice",
+    status: "unsent",
   });
 
   const selectedDate = parseISODate(selectedDateIso);
@@ -274,7 +274,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
         contactName: "",
         contactEmail: "",
         notes: "",
-        status: "unsent_notice",
+        status: "unsent",
         paymentStatus: activeSlot?.paymentStatus,
         price: activeSlot?.price ?? 0,
       });

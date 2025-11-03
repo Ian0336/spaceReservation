@@ -39,7 +39,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		UserName      string
 		UserEmail     string
 		UserPhone     *string
-		Status        string
+		NoticeStatus  string
 		PaymentStatus string
 		Notes         *string
 		DateYMD       string
@@ -72,7 +72,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			r.status,
+			r.notice_status,
 			r.payment_status,
 			r.total_price,
 			r.notes,
@@ -84,7 +84,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		Joins("JOIN spaces s ON r.space_id = s.id").
 		Joins("JOIN users u ON r.user_id = u.id").
 		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
-		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at")
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.notice_status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at")
 
 	if spaceID != "" {
 		spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
@@ -126,7 +126,7 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 			UserID:        row.UserID,
 			UserName:      row.UserName,
 			UserEmail:     row.UserEmail,
-			Status:        row.Status,
+			NoticeStatus:  row.NoticeStatus,
 			PaymentStatus: row.PaymentStatus,
 			DateYMD:       row.DateYMD,
 			Hours:         hours,
@@ -176,7 +176,7 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		UserName      string
 		UserEmail     string
 		UserPhone     *string
-		Status        string
+		NoticeStatus  string
 		PaymentStatus string
 		Notes         *string
 		DateYMD       string
@@ -196,7 +196,7 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			r.status,
+			r.notice_status,
 			r.payment_status,
 			r.total_price,
 			r.notes,
@@ -209,7 +209,7 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		Joins("JOIN users u ON r.user_id = u.id").
 		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
 		Where("r.id = ?", id).
-		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.notice_status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
 		Scan(&row).Error
 
 	thisUserID := r.Context().Value("userID").(string)
@@ -246,7 +246,7 @@ func (h *ReservationsHandler) GetReservation(w http.ResponseWriter, r *http.Requ
 		UserID:        row.UserID,
 		UserName:      row.UserName,
 		UserEmail:     row.UserEmail,
-		Status:        row.Status,
+		NoticeStatus:  row.NoticeStatus,
 		PaymentStatus: row.PaymentStatus,
 		DateYMD:       row.DateYMD,
 		Hours:         hours,
@@ -346,7 +346,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		reservation := models.Reservation{
 			SpaceID:       req.SpaceID,
 			UserID:        req.UserID,
-			Status:        models.ReservationStatusUnsentNotice,
+			NoticeStatus:  models.ReservationNoticeStatusUnsent,
 			PaymentStatus: models.PaymentStatusPending,
 			TotalPrice:    totalPrice,
 		}
@@ -367,6 +367,21 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 
 		if err := tx.Model(&models.TimeSlot{}).Where("id IN ?", slotIDs).Updates(updates).Error; err != nil {
 			return err
+		}
+
+		// Send PostgreSQL NOTIFY after successful creation
+		// Prepare notification payload with reservation info
+		notifyPayload := models.NotificationPayload{
+			ReservationID: reservationID,
+		}
+		payloadJSON, err := json.Marshal(notifyPayload)
+		if err == nil {
+			// Execute pg_notify within the transaction
+			// GORM uses ? as placeholder, which will be converted to $1 for PostgreSQL
+			if err := tx.Exec("SELECT pg_notify('reservation_created', ?)", string(payloadJSON)).Error; err != nil {
+				// Log error but don't fail the transaction
+				fmt.Printf("Failed to send notification: %v\n", err)
+			}
 		}
 
 		return nil
@@ -394,7 +409,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		UserName      string
 		UserEmail     string
 		UserPhone     *string
-		Status        string
+		NoticeStatus  string
 		PaymentStatus string
 		Notes         *string
 		DateYMD       string
@@ -414,7 +429,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			r.status,
+			r.notice_status,
 			r.payment_status,
 			r.total_price,
 			r.notes,
@@ -427,7 +442,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		Joins("JOIN users u ON r.user_id = u.id").
 		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
 		Where("r.id = ?", reservationID).
-		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.notice_status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
 		Scan(&row).Error
 
 	if err != nil {
@@ -450,7 +465,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		UserID:        row.UserID,
 		UserName:      row.UserName,
 		UserEmail:     row.UserEmail,
-		Status:        row.Status,
+		NoticeStatus:  row.NoticeStatus,
 		PaymentStatus: row.PaymentStatus,
 		DateYMD:       row.DateYMD,
 		Hours:         hours,
@@ -521,9 +536,9 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 	if req.PaymentStatus != nil && *req.PaymentStatus != "" {
 		updates["payment_status"] = models.PaymentStatus(*req.PaymentStatus)
 	}
-	if req.Status != nil && *req.Status != "" {
-		updates["status"] = models.ReservationStatus(*req.Status)
-	}
+	// if req.Status != nil && *req.Status != "" {
+	// 	updates["notice_status"] = models.ReservationNoticeStatus(*req.Status)
+	// }
 
 	if len(updates) == 0 {
 		utils.RespondError(w, http.StatusBadRequest, "No fields to update", nil)
@@ -551,7 +566,7 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		UserName      string
 		UserEmail     string
 		UserPhone     *string
-		Status        string
+		NoticeStatus  string
 		PaymentStatus string
 		Notes         *string
 		DateYMD       string
@@ -571,7 +586,7 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 			u.name as user_name,
 			u.email as user_email,
 			u.phone as user_phone,
-			r.status,
+			r.notice_status,
 			r.payment_status,
 			r.total_price,
 			r.notes,
@@ -584,7 +599,7 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		Joins("JOIN users u ON r.user_id = u.id").
 		Joins("LEFT JOIN time_slots ts ON ts.reservation_id = r.id").
 		Where("r.id = ?", id).
-		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
+		Group("r.id, r.space_id, s.name, r.user_id, u.name, u.email, u.phone, r.notice_status, r.payment_status, r.total_price, r.notes, r.created_at, r.updated_at").
 		Scan(&row).Error
 
 	if err != nil {
@@ -607,7 +622,7 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 		UserID:        row.UserID,
 		UserName:      row.UserName,
 		UserEmail:     row.UserEmail,
-		Status:        row.Status,
+		NoticeStatus:  row.NoticeStatus,
 		PaymentStatus: row.PaymentStatus,
 		DateYMD:       row.DateYMD,
 		Hours:         hours,
