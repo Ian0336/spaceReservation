@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"spaceReservation/internal/handlers"
 )
 
 // responseWriter wraps http.ResponseWriter to capture status code and bytes written
@@ -46,12 +48,7 @@ func RequestLogMiddleware(next http.Handler) http.Handler {
 		duration := time.Since(start)
 
 		// Get user ID from context if available
-		userID := ""
-		if uid := r.Context().Value("userID"); uid != nil {
-			if id, ok := uid.(string); ok {
-				userID = id
-			}
-		}
+		userID, _ := handlers.GetUserID(r.Context())
 
 		// Get client IP
 		clientIP := r.RemoteAddr

@@ -36,7 +36,11 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// if admin then return with details
-	thisUserID := r.Context().Value("userID").(string)
+	thisUserID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
 	if err != nil {
 		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
@@ -174,7 +178,11 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Validate user is admin of the space
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
 		return
 	}
@@ -284,7 +292,11 @@ func (h *SlotsHandler) UpdateSlot(w http.ResponseWriter, r *http.Request) {
 
 	// Get userID from context
 	// Validate user is admin of the space
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
 		return
 	}
@@ -343,7 +355,11 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Validate user is admin of the space
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if !utils.RequireSpaceAdmin(w, h.DB, userID, req.SpaceID) {
 		return
 	}

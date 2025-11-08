@@ -49,9 +49,13 @@ func (h *UsersHandler) ListUsers(w http.ResponseWriter, r *http.Request) {
 func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id := vars["id"]
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if id == "" {
-		id = r.Context().Value("userID").(string)
+		id = userID
 	}
 
 	if id == "" {
@@ -78,9 +82,9 @@ func (h *UsersHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *UsersHandler) GetMe(w http.ResponseWriter, r *http.Request) {
-	userID := r.Context().Value("userID").(string)
-	if userID == "" {
-		utils.RespondError(w, http.StatusUnauthorized, "User ID is required", nil)
+	_, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
 		return
 	}
 	h.GetUser(w, r)
@@ -97,7 +101,11 @@ func (h *UsersHandler) IsAdmin(w http.ResponseWriter, r *http.Request) {
 		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
 		return
 	}
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 
 	if !utils.IsSpaceAdmin(h.DB, userID, spaceIDInt) {
 		utils.RespondJSON(w, http.StatusOK, map[string]bool{"is_admin": false})
@@ -161,7 +169,11 @@ func (h *UsersHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// if user is not the same as the user ID, return error
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if userID != id {
 		utils.RespondError(w, http.StatusForbidden, "You are not allowed to update this user", nil)
 		return

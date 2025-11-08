@@ -51,7 +51,6 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
           setToken(backendAccessToken);
           setUserId(response.user.id);
           setUser(response.user);
-          console.log("User:", response.user);
           // Set the backend token for all subsequent API calls
         } catch (error) {
           console.error("Failed to authenticate with backend:", error);

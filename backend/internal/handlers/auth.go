@@ -7,18 +7,48 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
+	"strings"
 	"time"
+
+	"sync"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
+const (
+	ACCESS_TOKEN_EXPIRATION_TIME = 1 * time.Hour
+)
+
+type AccessTokenMapValue struct {
+	userID    string
+	createdAt time.Time
+}
+
+// userIDContextKey is an unexported type for context keys to avoid collisions
+type userIDContextKey struct{}
+
+// setUserID sets the user ID in the context
+func setUserID(ctx context.Context, userID string) context.Context {
+	return context.WithValue(ctx, userIDContextKey{}, userID)
+}
+
+// GetUserID retrieves the user ID from the context
+func GetUserID(ctx context.Context) (string, bool) {
+	v := ctx.Value(userIDContextKey{})
+	s, ok := v.(string)
+	return s, ok
+}
+
 // AuthHandler handles all auth-related endpoints
 type AuthHandler struct {
 	DB             *gorm.DB
-	accessTokenMap map[string]string
+	accessTokenMap map[string]AccessTokenMapValue
+	cleanup        *time.Ticker
+	mu             sync.RWMutex
 }
 
 // LineVerifyResponse represents the response from LINE token verification API
@@ -37,35 +67,47 @@ type LineProfileResponse struct {
 }
 
 func NewAuthHandler(db *gorm.DB) *AuthHandler {
-	return &AuthHandler{DB: db, accessTokenMap: make(map[string]string)}
+	h := &AuthHandler{DB: db, accessTokenMap: make(map[string]AccessTokenMapValue)}
+	h.cleanup = time.NewTicker(ACCESS_TOKEN_EXPIRATION_TIME)
+	go h.cleanupAccessTokenMap()
+	return h
+}
+
+func (h *AuthHandler) cleanupAccessTokenMap() {
+	for range h.cleanup.C {
+		h.mu.Lock()
+		for token, value := range h.accessTokenMap {
+			if value.createdAt.Before(time.Now().Add(-1 * ACCESS_TOKEN_EXPIRATION_TIME)) {
+				delete(h.accessTokenMap, token)
+			}
+		}
+		h.mu.Unlock()
+	}
 }
 
 func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		authHeader := r.Header.Get("Authorization")
-		if authHeader == "" {
-			utils.RespondError(w, http.StatusUnauthorized, "Authorization header required", nil)
-			return
-		}
 
-		// Extract token from "Bearer {token}" format
-		const bearerPrefix = "Bearer "
-		if len(authHeader) < len(bearerPrefix) || authHeader[:len(bearerPrefix)] != bearerPrefix {
+		authHeader := strings.TrimSpace(r.Header.Get("Authorization"))
+		const bearer = "Bearer "
+		if !strings.HasPrefix(authHeader, bearer) {
 			utils.RespondError(w, http.StatusUnauthorized, "Invalid authorization format", nil)
 			return
 		}
-		token := authHeader[len(bearerPrefix):]
+		token := strings.TrimSpace(authHeader[len(bearer):])
 
 		// Verify token exists in map
-		userID, ok := h.accessTokenMap[token]
-		if !ok {
+		h.mu.RLock()
+		userValue, ok := h.accessTokenMap[token]
+		h.mu.RUnlock()
+		if !ok || userValue.createdAt.Before(time.Now().Add(-1*ACCESS_TOKEN_EXPIRATION_TIME)) {
 			utils.RespondError(w, http.StatusUnauthorized, "Invalid or expired token", nil)
 			return
 		}
 
 		// Optional: Add user ID to request context for later use
 		// User ID is logged by request logging middleware
-		ctx := context.WithValue(r.Context(), "userID", userID)
+		ctx := setUserID(r.Context(), userValue.userID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -118,19 +160,23 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	// create uuid for access token
 	accessToken := uuid.New().String()
-	h.accessTokenMap[accessToken] = user.ID
-
+	h.mu.Lock()
+	h.accessTokenMap[accessToken] = AccessTokenMapValue{
+		userID:    user.ID,
+		createdAt: time.Now(),
+	}
+	h.mu.Unlock()
 	// Return user info and token
 	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
 		"user":  user,
 		"token": accessToken,
 	})
-	slog.Info("User authenticated", "user_id", user.ID, "access_token", accessToken)
+	slog.Info("User authenticated", "user_id", user.ID)
 }
 
 func (h *AuthHandler) lineVerifyToken(token string) (string, error) {
 	// Verify token with LINE API
-	url := fmt.Sprintf("https://api.line.me/oauth2/v2.1/verify?access_token=%s", token)
+	url := fmt.Sprintf("https://api.line.me/oauth2/v2.1/verify?access_token=%s", url.QueryEscape(token))
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Get(url)
@@ -149,7 +195,7 @@ func (h *AuthHandler) lineVerifyToken(token string) (string, error) {
 		return "", fmt.Errorf("failed to decode verify response: %w", err)
 	}
 
-	slog.Info("Token verified", "token", token)
+	slog.Info("Token verified", "user_id", verifyResp.ClientID)
 	// Token is valid, return it for subsequent use
 	return token, nil
 }

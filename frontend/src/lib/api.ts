@@ -65,6 +65,10 @@ async function fetchAPI<T>(
     return await response.json();
   } catch (error) {
     if (error instanceof APIError) {
+      // if 401, redirect to refresh page
+      if (error.status === 401) {
+        window.location.reload();
+      }
       throw error;
     }
     throw new APIError(0, 'Network error', error instanceof Error ? error.message : 'Unknown error');

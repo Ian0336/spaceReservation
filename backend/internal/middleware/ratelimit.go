@@ -5,6 +5,8 @@ import (
 	"sync"
 	"time"
 
+	"spaceReservation/internal/handlers"
+
 	"golang.org/x/time/rate"
 )
 
@@ -72,10 +74,8 @@ func (rl *RateLimiter) getLimiter(key string) *rate.Limiter {
 // Priority: User ID from context > IP address
 func (rl *RateLimiter) getClientKey(r *http.Request) string {
 	// Try to get user ID from context first (if authenticated)
-	if userID := r.Context().Value("userID"); userID != nil {
-		if id, ok := userID.(string); ok && id != "" {
-			return "user:" + id
-		}
+	if userID, ok := handlers.GetUserID(r.Context()); ok && userID != "" {
+		return "user:" + userID
 	}
 
 	// Fall back to IP address

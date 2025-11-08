@@ -51,7 +51,11 @@ func (h *ReservationsHandler) ListReservations(w http.ResponseWriter, r *http.Re
 		UpdatedAt     time.Time
 	}
 
-	thisUserID := r.Context().Value("userID").(string)
+	thisUserID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if userID != "" && userID != thisUserID {
 		spaceIDInt, err := strconv.ParseInt(spaceID, 10, 64)
 		if err != nil {
@@ -304,7 +308,11 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	thisUserID := r.Context().Value("userID").(string)
+	thisUserID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if req.UserID != thisUserID {
 		utils.RespondError(w, http.StatusForbidden, "You are not allowed to create reservation for this user", nil)
 		return
@@ -522,7 +530,11 @@ func (h *ReservationsHandler) UpdateReservation(w http.ResponseWriter, r *http.R
 	}
 
 	// if user is not an admin of the space, return error
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	if !utils.RequireSpaceAdmin(w, h.DB, userID, reservation.SpaceID) {
 		return
 	}
@@ -679,7 +691,11 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	userID := r.Context().Value("userID").(string)
+	userID, ok := GetUserID(r.Context())
+	if !ok {
+		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)
+		return
+	}
 	isAdmin := utils.IsSpaceAdmin(h.DB, userID, reservation.SpaceID)
 
 	// Check permissions: users can only delete their own pending reservations
