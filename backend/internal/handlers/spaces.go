@@ -91,6 +91,15 @@ func (h *SpacesHandler) CreateSpace(w http.ResponseWriter, r *http.Request) {
 	if req.Capacity != 0 {
 		space.Capacity = &req.Capacity
 	}
+	if req.Size != "" {
+		space.Size = &req.Size
+	}
+	if req.Description != "" {
+		space.Description = &req.Description
+	}
+	if req.Equipment != "" {
+		space.Equipment = &req.Equipment
+	}
 	if req.Meta != "" {
 		space.Meta = req.Meta
 	} else {
@@ -147,6 +156,15 @@ func (h *SpacesHandler) UpdateSpace(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Capacity != nil {
 		updates["capacity"] = *req.Capacity
+	}
+	if req.Size != nil {
+		updates["size"] = *req.Size
+	}
+	if req.Description != nil {
+		updates["description"] = *req.Description
+	}
+	if req.Equipment != nil {
+		updates["equipment"] = *req.Equipment
 	}
 	if req.Meta != nil {
 		updates["meta"] = *req.Meta

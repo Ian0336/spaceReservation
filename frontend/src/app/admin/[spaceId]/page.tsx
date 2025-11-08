@@ -552,7 +552,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
       {loading ? <LoadingOverlay /> : null}
-      <AdminHeader formattedDate={formatDateHeading(selectedDateIso)} />
+      <AdminHeader formattedDate={formatDateHeading(selectedDateIso)}/>
 
       <main className="flex-1 p-4 space-y-4">
         <section className="space-y-3">

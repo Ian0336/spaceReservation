@@ -6,6 +6,9 @@ export interface Space {
   is_active: boolean;
   address?: string;
   capacity?: number;
+  size?: string;
+  description?: string;
+  equipment?: string;
   meta?: string;
   created_at: string;
   updated_at: string;

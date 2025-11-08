@@ -76,12 +76,23 @@ export default function Home() {
               >
                 <div className="flex-1 space-y-2">
                   <h2 className="text-base font-semibold">{space.name}</h2>
+                  {space.description && (
+                    <p className="text-sm opacity-70">{space.description}</p>
+                  )}
                   {space.address && (
                     <p className="text-sm opacity-70">{space.address}</p>
                   )}
-                  {space.capacity && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-70">
+                    {space.capacity && (
+                      <span>容納人數：{space.capacity} 人</span>
+                    )}
+                    {space.size && (
+                      <span>空間大小：{space.size} 坪</span>
+                    )}
+                  </div>
+                  {space.equipment && (
                     <p className="text-sm opacity-70">
-                      容納人數：{space.capacity} 人
+                      設備：{space.equipment}
                     </p>
                   )}
                   <p className="text-xs uppercase tracking-wide opacity-60">

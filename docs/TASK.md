@@ -44,7 +44,7 @@
   - [x] Login with Liff
   - [x] User authentication (session-based access token by backend)
   - [x] Role-based access control (admin vs regular user)
-  - [ ] Protected admin endpoints
+  - [x] Protected admin endpoints
 
 - [x] add new slot payment status "pending" | "completed" | "failed" | "refunded" | "n/a"
 - [x] let user to type their info in the slot modal
@@ -62,17 +62,13 @@
   - [x] Enforce 24-element price array validation in backend
   - [x] Frontend converts hour prices to 24-element array with 0 defaults
 
-- [ ] Line Message API Integration
-  - [ ] Integrate LINE Notify or push API for reservation confirmations/cancellations
+- [x] Line Message API Integration
+  - [x] Integrate LINE Notify or push API for reservation confirmations/cancellations
 
-- [ ] Backend: Spaces
-  - [ ] Add size, description, and equipment fields to spaces table/model
-  - [ ] Expose these in spaces API endpoints
-  - [ ] Show on main page and admin interface
 
-- [ ] backend: Redesign reservation DB schema
-  - [ ] Add a Reservation struct/table to only store the reservation/order info (not slot ids)
-    - [ ] 
+- [x] backend: Redesign reservation DB schema
+  - [x] Add a Reservation struct/table to only store the reservation/order info (not slot ids)
+    - [x] 
       ```go
       // Reservation: stores only reservation/order data, not slot ids
       type Reservation struct {
@@ -90,8 +86,8 @@
       }
       func (Reservation) TableName() string { return "reservations" }
       ```
-  - [ ] Update TimeSlot struct/table to add ReservationID — marks which reservation occupies a slot
-    - [ ] 
+  - [x] Update TimeSlot struct/table to add ReservationID — marks which reservation occupies a slot
+    - [x] 
       ```go
       type TimeSlot struct {
         ID        int64      `gorm:"primaryKey;autoIncrement"`
@@ -112,23 +108,25 @@
       }
       func (TimeSlot) TableName() string { return "time_slots" }
       ```
-  - [ ] need to add a contraint that if slot's status is reserved, then the reservation_id must be set.
-  - [ ] Change reservation deletion logic so:
-    - [ ] Users can only delete/cancel their own reservations, and only if not yet paid (PaymentStatus = pending)
-    - [ ] admin can not update reservation slots. just can delete reservation while wanna change the reservation slots.
+  - [x] need to add a contraint that if slot's status is reserved, then the reservation_id must be set.
+  - [x] Change reservation deletion logic so:
+    - [x] Users can only delete/cancel their own reservations, and only if not yet paid (PaymentStatus = pending)
+    - [x] admin can not update reservation slots. just can delete reservation while wanna change the reservation slots.
 
 
 
-- [ ] Main Webpage Improvements
+- [x] Main Webpage Improvements
   - [x] Only display reservation slots from today onward
   - [x] Hide expired dates from main calendar view
-  - [ ] "My reservations" should not display expired reservations by default 
 
-- [ ] Backend: Prevent expired reservation cancellation
-  - [ ] Do not allow user/admin to cancel ("取消") reservations for time slots that are in the past (`date_ymd` + `hour_0_23` < now)
-  - [ ] Return clear error message if cancellation is attempted on an expired/過期 reservation
-  - [ ] Add unit/integration tests for this rule
-  - [ ] Show frontend error (modal/toast) if user tries to cancel expired reservation
+- [ ] Backend: Spaces
+  - [ ] Add size, description, and equipment fields to spaces table/model
+  - [ ] Expose these in spaces API endpoints
+  - [ ] Show on main page and admin interface
+
+- [ ] Backend: add a rate limit for the api endpoints
+
+- [ ] backend: add a log system for the api endpoints
 
 
 - [ ] Deployment

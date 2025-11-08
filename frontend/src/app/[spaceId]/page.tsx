@@ -252,13 +252,23 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         </h1>
         <p className="text-sm opacity-70">{formatDateHeading(selectedDate)}</p>
         {spaceInfo && (
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">
-            <span>時區：{spaceInfo.timezone}</span>
-            {spaceInfo.address && <span>地址：{spaceInfo.address}</span>}
-            {spaceInfo.capacity ? (
-              <span>容納人數：{spaceInfo.capacity} 人</span>
-            ) : null}
-            
+          <div className="mt-2 space-y-1">
+            {spaceInfo.description && (
+              <p className="text-xs opacity-70">{spaceInfo.description}</p>
+            )}
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">
+              <span>時區：{spaceInfo.timezone}</span>
+              {spaceInfo.address && <span>地址：{spaceInfo.address}</span>}
+              {spaceInfo.capacity ? (
+                <span>容納人數：{spaceInfo.capacity} 人</span>
+              ) : null}
+              {spaceInfo.size && (
+                <span>空間大小：{spaceInfo.size}</span>
+              )}
+            </div>
+            {spaceInfo.equipment && (
+              <p className="text-xs opacity-70">設備：{spaceInfo.equipment}</p>
+            )}
           </div>
         )}
       </header>

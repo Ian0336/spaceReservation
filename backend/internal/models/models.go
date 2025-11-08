@@ -35,15 +35,18 @@ const (
 
 // Space represents a reservable space
 type Space struct {
-	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
-	Name      string    `gorm:"unique;not null" json:"name"`
-	Timezone  string    `gorm:"not null;default:Asia/Taipei" json:"timezone"`
-	IsActive  bool      `gorm:"not null;default:true" json:"is_active"`
-	Address   *string   `json:"address,omitempty"`
-	Capacity  *int      `json:"capacity,omitempty"`
-	Meta      string    `gorm:"type:jsonb;default:'{}'" json:"meta,omitempty"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID          int64     `gorm:"primaryKey;autoIncrement" json:"id"`
+	Name        string    `gorm:"unique;not null" json:"name"`
+	Timezone    string    `gorm:"not null;default:Asia/Taipei" json:"timezone"`
+	IsActive    bool      `gorm:"not null;default:true" json:"is_active"`
+	Address     *string   `json:"address,omitempty"`
+	Capacity    *int      `json:"capacity,omitempty"`
+	Size        *string   `json:"size,omitempty"`
+	Description *string   `json:"description,omitempty"`
+	Equipment   *string   `json:"equipment,omitempty"`
+	Meta        string    `gorm:"type:jsonb;default:'{}'" json:"meta,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 // TableName specifies the table name for Space
@@ -168,21 +171,27 @@ type ReservationSummary struct {
 
 // CreateSpaceRequest for creating a new space
 type CreateSpaceRequest struct {
-	Name     string `json:"name"`
-	Timezone string `json:"timezone"`
-	Address  string `json:"address,omitempty"`
-	Capacity int    `json:"capacity,omitempty"`
-	Meta     string `json:"meta,omitempty"`
+	Name        string `json:"name"`
+	Timezone    string `json:"timezone"`
+	Address     string `json:"address,omitempty"`
+	Capacity    int    `json:"capacity,omitempty"`
+	Size        string `json:"size,omitempty"`
+	Description string `json:"description,omitempty"`
+	Equipment   string `json:"equipment,omitempty"`
+	Meta        string `json:"meta,omitempty"`
 }
 
 // UpdateSpaceRequest for updating space details
 type UpdateSpaceRequest struct {
-	Name     *string `json:"name,omitempty"`
-	Timezone *string `json:"timezone,omitempty"`
-	IsActive *bool   `json:"is_active,omitempty"`
-	Address  *string `json:"address,omitempty"`
-	Capacity *int    `json:"capacity,omitempty"`
-	Meta     *string `json:"meta,omitempty"`
+	Name        *string `json:"name,omitempty"`
+	Timezone    *string `json:"timezone,omitempty"`
+	IsActive    *bool   `json:"is_active,omitempty"`
+	Address     *string `json:"address,omitempty"`
+	Capacity    *int    `json:"capacity,omitempty"`
+	Size        *string `json:"size,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Equipment   *string `json:"equipment,omitempty"`
+	Meta        *string `json:"meta,omitempty"`
 }
 
 // CreateUserRequest for creating a new user
