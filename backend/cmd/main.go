@@ -7,6 +7,7 @@ import (
 	"spaceReservation/internal/config"
 	"spaceReservation/internal/db"
 	"spaceReservation/internal/handlers"
+	"spaceReservation/internal/middleware"
 	"spaceReservation/internal/workers"
 
 	"github.com/gorilla/mux"
@@ -38,8 +39,27 @@ func main() {
 	// Create router
 	router := mux.NewRouter()
 
+	// Initialize rate limiter if enabled
+	var rateLimiter *middleware.RateLimiter
+	if cfg.RateLimit.Enabled {
+		// Calculate requests per second from window and requests
+		requestsPerSecond := float64(cfg.RateLimit.Requests) / float64(cfg.RateLimit.Window)
+		// Burst allows short bursts above the rate (set to same as requests for simplicity)
+		burst := cfg.RateLimit.Requests
+		rateLimiter = middleware.NewRateLimiter(requestsPerSecond, burst)
+		log.Printf("Rate limiting enabled: %d requests per %d seconds (%.2f req/s, burst: %d)",
+			cfg.RateLimit.Requests, cfg.RateLimit.Window, requestsPerSecond, burst)
+	} else {
+		log.Printf("Rate limiting disabled")
+	}
+
 	// API routes
 	api := router.PathPrefix("/api").Subrouter()
+
+	// Apply rate limiting middleware to all API routes if enabled
+	if rateLimiter != nil {
+		api.Use(rateLimiter.Middleware)
+	}
 
 	// Get GORM DB instance
 	gormDB := database.DB

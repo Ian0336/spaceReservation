@@ -119,14 +119,14 @@
   - [x] Only display reservation slots from today onward
   - [x] Hide expired dates from main calendar view
 
-- [ ] Backend: Spaces
-  - [ ] Add size, description, and equipment fields to spaces table/model
-  - [ ] Expose these in spaces API endpoints
-  - [ ] Show on main page and admin interface
+- [x] Backend: Spaces
+  - [x] Add size, description, and equipment fields to spaces table/model
+  - [x] Expose these in spaces API endpoints
+  - [x] Show on main page and admin interface
 
-- [ ] Backend: add a rate limit for the api endpoints
+- [x] Backend: add a rate limit for the api endpoints
 
-- [ ] backend: add a log system for the api endpoints
+- [ ] backend: log system settings
 
 
 - [ ] Deployment

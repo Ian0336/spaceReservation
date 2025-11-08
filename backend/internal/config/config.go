@@ -13,6 +13,7 @@ type Config struct {
 	Server          ServerConfig
 	CORS            CORSConfig
 	Line            LineConfig
+	RateLimit       RateLimitConfig
 	DefaultTimezone string
 }
 
@@ -44,6 +45,13 @@ type LineConfig struct {
 	BankAccount string
 }
 
+// RateLimitConfig holds rate limiting configuration
+type RateLimitConfig struct {
+	Enabled  bool
+	Requests int // Number of requests allowed
+	Window   int // Time window in seconds
+}
+
 // Load reads configuration from environment variables
 func Load() (*Config, error) {
 	dbPort, err := strconv.Atoi(getEnv("DB_PORT", "5432"))
@@ -59,6 +67,17 @@ func Load() (*Config, error) {
 	allowedOrigins := strings.Split(getEnv("ALLOWED_ORIGINS", "http://localhost:3000"), ",")
 	for i := range allowedOrigins {
 		allowedOrigins[i] = strings.TrimSpace(allowedOrigins[i])
+	}
+
+	// Rate limiting configuration
+	rateLimitEnabled := getEnv("RATE_LIMIT_ENABLED", "true") == "true"
+	rateLimitRequests, err := strconv.Atoi(getEnv("RATE_LIMIT_REQUESTS", "100"))
+	if err != nil {
+		rateLimitRequests = 100
+	}
+	rateLimitWindow, err := strconv.Atoi(getEnv("RATE_LIMIT_WINDOW", "60"))
+	if err != nil {
+		rateLimitWindow = 60
 	}
 
 	return &Config{
@@ -81,6 +100,11 @@ func Load() (*Config, error) {
 			AccessToken: getEnv("LINE_CHANNEL_ACCESS_TOKEN", ""),
 			URL:         getEnv("LINE_CHANNEL_URL", ""),
 			BankAccount: getEnv("LINE_BANK_ACCOUNT", ""),
+		},
+		RateLimit: RateLimitConfig{
+			Enabled:  rateLimitEnabled,
+			Requests: rateLimitRequests,
+			Window:   rateLimitWindow,
 		},
 		DefaultTimezone: getEnv("DEFAULT_TIMEZONE", "Asia/Taipei"),
 	}, nil
