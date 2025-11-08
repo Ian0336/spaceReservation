@@ -14,6 +14,7 @@ type Config struct {
 	CORS            CORSConfig
 	Line            LineConfig
 	RateLimit       RateLimitConfig
+	Logging         LoggingConfig
 	DefaultTimezone string
 }
 
@@ -52,6 +53,15 @@ type RateLimitConfig struct {
 	Window   int // Time window in seconds
 }
 
+// LoggingConfig holds logging configuration
+type LoggingConfig struct {
+	Level      string // debug, info, warn, error
+	Format     string // json, text
+	Output     string // stdout, file, both
+	FilePath   string // Path to log file (if output includes file)
+	RequestLog bool   // Enable request logging middleware
+}
+
 // Load reads configuration from environment variables
 func Load() (*Config, error) {
 	dbPort, err := strconv.Atoi(getEnv("DB_PORT", "5432"))
@@ -80,6 +90,22 @@ func Load() (*Config, error) {
 		rateLimitWindow = 60
 	}
 
+	// Logging configuration
+	logLevel := strings.ToLower(getEnv("LOG_LEVEL", "info"))
+	if logLevel != "debug" && logLevel != "info" && logLevel != "warn" && logLevel != "error" {
+		logLevel = "info"
+	}
+	logFormat := strings.ToLower(getEnv("LOG_FORMAT", "text"))
+	if logFormat != "json" && logFormat != "text" {
+		logFormat = "text"
+	}
+	logOutput := strings.ToLower(getEnv("LOG_OUTPUT", "both"))
+	if logOutput != "stdout" && logOutput != "file" && logOutput != "both" {
+		logOutput = "stdout"
+	}
+	logFilePath := getEnv("LOG_FILE_PATH", "logs/app.log")
+	requestLogEnabled := getEnv("LOG_REQUESTS", "false") == "true"
+
 	return &Config{
 		Database: DatabaseConfig{
 			Host:     getEnv("DB_HOST", "localhost"),
@@ -105,6 +131,13 @@ func Load() (*Config, error) {
 			Enabled:  rateLimitEnabled,
 			Requests: rateLimitRequests,
 			Window:   rateLimitWindow,
+		},
+		Logging: LoggingConfig{
+			Level:      logLevel,
+			Format:     logFormat,
+			Output:     logOutput,
+			FilePath:   logFilePath,
+			RequestLog: requestLogEnabled,
 		},
 		DefaultTimezone: getEnv("DEFAULT_TIMEZONE", "Asia/Taipei"),
 	}, nil

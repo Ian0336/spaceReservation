@@ -2,7 +2,7 @@ package utils
 
 import (
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -17,7 +17,7 @@ func RespondJSON(w http.ResponseWriter, status int, data interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
-		log.Printf("Failed to encode JSON response: %v", err)
+		slog.Error("Failed to encode JSON response", "error", err)
 	}
 }
 
@@ -28,9 +28,9 @@ func RespondError(w http.ResponseWriter, status int, message string, err error) 
 	}
 	if err != nil {
 		errResp.Message = err.Error()
-		log.Printf("Error: %s - %v", message, err)
+		slog.Warn("API error", "message", message, "error", err)
 	} else {
-		log.Printf("Error: %s", message)
+		slog.Warn("API error", "message", message)
 	}
 	RespondJSON(w, status, errResp)
 }

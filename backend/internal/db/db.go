@@ -2,12 +2,12 @@ package db
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"spaceReservation/internal/models"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+	gormLogger "gorm.io/gorm/logger"
 )
 
 // DB wraps the GORM DB connection
@@ -18,7 +18,7 @@ type DB struct {
 // Connect establishes a connection to the PostgreSQL database using GORM
 func Connect(dsn string) (*DB, error) {
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
+		Logger: gormLogger.Default.LogMode(gormLogger.Info),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect to database: %w", err)
@@ -34,7 +34,7 @@ func Connect(dsn string) (*DB, error) {
 	sqlDB.SetMaxOpenConns(25)
 	sqlDB.SetMaxIdleConns(5)
 
-	log.Println("Database connection established successfully")
+	slog.Info("Database connection established successfully")
 
 	return &DB{db}, nil
 }
@@ -128,6 +128,6 @@ func (db *DB) InitSchema() error {
 		return fmt.Errorf("failed to add reservation_id constraint: %w", err)
 	}
 
-	log.Println("Database schema initialized successfully")
+	slog.Info("Database schema initialized successfully")
 	return nil
 }

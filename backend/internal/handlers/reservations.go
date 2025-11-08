@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"time"
 
+	"log/slog"
+
 	"github.com/gorilla/mux"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -368,7 +370,7 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		if err := tx.Model(&models.TimeSlot{}).Where("id IN ?", slotIDs).Updates(updates).Error; err != nil {
 			return err
 		}
-
+		slog.Info("Created reservation", "UserID", req.UserID, "reservation_id", reservationID, "slot_ids", slotIDs)
 		// Send PostgreSQL NOTIFY after successful creation
 		// Prepare notification payload with reservation info
 		notifyPayload := models.NotificationPayload{
@@ -380,7 +382,8 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 			// GORM uses ? as placeholder, which will be converted to $1 for PostgreSQL
 			if err := tx.Exec("SELECT pg_notify('reservation_created', ?)", string(payloadJSON)).Error; err != nil {
 				// Log error but don't fail the transaction
-				fmt.Printf("Failed to send notification: %v\n", err)
+				// Notification failure will be handled by the worker polling mechanism
+				slog.Error("Failed to send notification", "error", err)
 			}
 		}
 
@@ -716,9 +719,11 @@ func (h *ReservationsHandler) DeleteReservation(w http.ResponseWriter, r *http.R
 	})
 
 	if err != nil {
+		slog.Error("Failed to delete reservation", "error", err)
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to delete reservation", err)
 		return
 	}
+	slog.Info("Reservation deleted", "user_id", userID, "reservation_id", id, "slots_released", slotsReleased)
 
 	utils.RespondJSON(w, http.StatusOK, map[string]interface{}{
 		"message":        "Reservation deleted successfully",

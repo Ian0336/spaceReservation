@@ -7,12 +7,16 @@
 bin/
 dist/
 docs/
+out/
 
 # Test binary, built with `go test -c`
 *.test
 
 # Output of the go coverage tool
 *.out
+
+# LOG files
+logs/
 
 # Dependency directories
 vendor/

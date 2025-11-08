@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
@@ -63,7 +64,7 @@ func (h *AuthHandler) AuthMiddleware(next http.Handler) http.Handler {
 		}
 
 		// Optional: Add user ID to request context for later use
-		fmt.Printf("Authenticated request for user: %s\n", userID)
+		// User ID is logged by request logging middleware
 		ctx := context.WithValue(r.Context(), "userID", userID)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
@@ -124,7 +125,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		"user":  user,
 		"token": accessToken,
 	})
-
+	slog.Info("User authenticated", "user_id", user.ID, "access_token", accessToken)
 }
 
 func (h *AuthHandler) lineVerifyToken(token string) (string, error) {
@@ -148,6 +149,7 @@ func (h *AuthHandler) lineVerifyToken(token string) (string, error) {
 		return "", fmt.Errorf("failed to decode verify response: %w", err)
 	}
 
+	slog.Info("Token verified", "token", token)
 	// Token is valid, return it for subsequent use
 	return token, nil
 }
@@ -180,5 +182,6 @@ func (h *AuthHandler) lineGetUserProfile(token string) (*LineProfileResponse, er
 		return nil, fmt.Errorf("failed to decode profile response: %w", err)
 	}
 
+	slog.Info("User profile retrieved", "user_id", profile.UserID, "display_name", profile.DisplayName)
 	return &profile, nil
 }

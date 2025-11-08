@@ -2,11 +2,13 @@ package main
 
 import (
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"spaceReservation/internal/config"
 	"spaceReservation/internal/db"
 	"spaceReservation/internal/handlers"
+	"spaceReservation/internal/logger"
 	"spaceReservation/internal/middleware"
 	"spaceReservation/internal/workers"
 
@@ -24,15 +26,37 @@ func main() {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}
 
+	// Initialize logger
+	logCloser, err := logger.Init(
+		cfg.Logging.Level,
+		cfg.Logging.Format,
+		cfg.Logging.Output,
+		cfg.Logging.FilePath,
+	)
+	if err != nil {
+		log.Fatalf("Failed to initialize logger: %v", err)
+	}
+	if logCloser != nil {
+		defer logCloser.Close()
+	}
+
+	slog.Info("Logger initialized",
+		"level", cfg.Logging.Level,
+		"format", cfg.Logging.Format,
+		"output", cfg.Logging.Output,
+	)
+
 	// Connect to database
 	database, err := db.Connect(cfg.GetDSN())
 	if err != nil {
+		slog.Error("Failed to connect to database", "error", err)
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 	defer database.Close()
 
 	// Initialize database schema
 	if err := database.InitSchema(); err != nil {
+		slog.Error("Failed to initialize database schema", "error", err)
 		log.Fatalf("Failed to initialize database schema: %v", err)
 	}
 
@@ -47,14 +71,24 @@ func main() {
 		// Burst allows short bursts above the rate (set to same as requests for simplicity)
 		burst := cfg.RateLimit.Requests
 		rateLimiter = middleware.NewRateLimiter(requestsPerSecond, burst)
-		log.Printf("Rate limiting enabled: %d requests per %d seconds (%.2f req/s, burst: %d)",
-			cfg.RateLimit.Requests, cfg.RateLimit.Window, requestsPerSecond, burst)
+		slog.Info("Rate limiting enabled",
+			"requests", cfg.RateLimit.Requests,
+			"window_seconds", cfg.RateLimit.Window,
+			"requests_per_second", requestsPerSecond,
+			"burst", burst,
+		)
 	} else {
-		log.Printf("Rate limiting disabled")
+		slog.Info("Rate limiting disabled")
 	}
 
 	// API routes
 	api := router.PathPrefix("/api").Subrouter()
+
+	// Apply request logging middleware if enabled
+	if cfg.Logging.RequestLog {
+		api.Use(middleware.RequestLogMiddleware)
+		slog.Info("Request logging middleware enabled")
+	}
 
 	// Apply rate limiting middleware to all API routes if enabled
 	if rateLimiter != nil {
@@ -68,9 +102,10 @@ func main() {
 	messageWorker := workers.NewMessageWorker(cfg, gormDB)
 	go func() {
 		if err := messageWorker.Run(); err != nil {
-			log.Printf("Message worker error: %v", err)
+			slog.Error("Message worker error", "error", err)
 		}
 	}()
+	slog.Info("Message worker started")
 
 	// Auth endpoints
 	authHandler := handlers.NewAuthHandler(gormDB)
@@ -142,10 +177,11 @@ func main() {
 
 	// Start server
 	addr := cfg.GetServerAddress()
-	log.Printf("Starting server on %s", addr)
-	log.Printf("Allowed CORS origins: %v", cfg.CORS.AllowedOrigins)
+	slog.Info("Starting server", "address", addr)
+	slog.Info("CORS configuration", "allowed_origins", cfg.CORS.AllowedOrigins)
 
 	if err := http.ListenAndServe(addr, handler); err != nil {
+		slog.Error("Server failed to start", "error", err)
 		log.Fatalf("Server failed to start: %v", err)
 	}
 }
@@ -181,7 +217,7 @@ func loadEnvFile(filename string) {
 		os.Setenv(key, value)
 	}
 
-	log.Printf("Loaded environment variables from %s", filename)
+	slog.Debug("Loaded environment variables", "file", filename)
 }
 
 // Helper functions for string manipulation

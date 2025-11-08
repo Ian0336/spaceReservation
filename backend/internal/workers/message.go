@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"sort"
 	"spaceReservation/internal/config"
@@ -42,7 +42,7 @@ func (w *MessageWorker) Run() error {
 	// Create a new connection for LISTEN (cannot use connection pool)
 	reportProblem := func(ev pq.ListenerEventType, err error) {
 		if err != nil {
-			log.Printf("PostgreSQL listener error: %v", err)
+			slog.Error("PostgreSQL listener error", "error", err)
 		}
 	}
 
@@ -55,7 +55,7 @@ func (w *MessageWorker) Run() error {
 		return fmt.Errorf("failed to listen to channel: %w", err)
 	}
 
-	log.Println("Message worker started, listening for 'reservation_created' notifications...")
+	slog.Info("Message worker started, listening for 'reservation_created' notifications")
 
 	// Start periodic polling goroutine (every 30 seconds)
 	go w.pollUnsentReservations()
@@ -70,7 +70,7 @@ func (w *MessageWorker) Run() error {
 		// Parse payload
 		var payload models.NotificationPayload
 		if err := json.Unmarshal([]byte(notification.Extra), &payload); err != nil {
-			log.Printf("Failed to parse notification payload: %v", err)
+			slog.Error("Failed to parse notification payload", "error", err)
 			continue
 		}
 
@@ -84,7 +84,7 @@ func (w *MessageWorker) pollUnsentReservations() {
 	ticker := time.NewTicker(30 * time.Second)
 	defer ticker.Stop()
 
-	log.Println("Started periodic polling for unsent reservations (every 30 seconds)")
+	slog.Info("Started periodic polling for unsent reservations", "interval_seconds", 30)
 
 	for range ticker.C {
 		var ids []int64
@@ -95,7 +95,7 @@ func (w *MessageWorker) pollUnsentReservations() {
 			ORDER BY id
 			LIMIT 50
 		`, models.ReservationNoticeStatusUnsent).Scan(&ids).Error; err != nil {
-			log.Printf("poll query failed: %v", err)
+			slog.Error("Poll query failed", "error", err)
 			continue
 		}
 
@@ -103,7 +103,7 @@ func (w *MessageWorker) pollUnsentReservations() {
 			continue
 		}
 
-		log.Printf("Found %d unsent reservation(s), processing...", len(ids))
+		slog.Info("Found unsent reservations", "count", len(ids))
 		for _, id := range ids {
 			go w.handleReservationCreated(id)
 		}
@@ -121,7 +121,7 @@ func (w *MessageWorker) handleReservationCreated(reservationID int64) {
 			RETURNING id
 		`, models.ReservationNoticeStatusProcessing, reservationID, models.ReservationNoticeStatusUnsent).Scan(&claimedID).Error
 	}); err != nil {
-		log.Printf("claim %d failed: %v", reservationID, err)
+		slog.Error("Failed to claim reservation", "reservation_id", reservationID, "error", err)
 		return
 	}
 
@@ -131,25 +131,25 @@ func (w *MessageWorker) handleReservationCreated(reservationID int64) {
 
 	var reservation models.Reservation
 	if err := w.DB.First(&reservation, claimedID).Error; err != nil {
-		log.Printf("fetch %d failed: %v", claimedID, err)
+		slog.Error("Failed to fetch reservation", "reservation_id", claimedID, "error", err)
 		if resetErr := w.DB.Exec(`
 			UPDATE reservations
 			SET notice_status = ?, updated_at = now()
 			WHERE id = ? AND notice_status = ?
 		`, models.ReservationNoticeStatusUnsent, claimedID, models.ReservationNoticeStatusProcessing).Error; resetErr != nil {
-			log.Printf("rollback %d failed: %v", claimedID, resetErr)
+			slog.Error("Failed to rollback reservation", "reservation_id", claimedID, "error", resetErr)
 		}
 		return
 	}
 
 	if err := w.RemindPayment(reservation.UserID, reservation, reservation.TotalPrice); err != nil {
-		log.Printf("send LINE %d failed: %v", claimedID, err)
+		slog.Error("Failed to send LINE message", "reservation_id", claimedID, "error", err)
 		if resetErr := w.DB.Exec(`
 			UPDATE reservations
 			SET notice_status = ?, updated_at = now()
 			WHERE id = ? AND notice_status = ?
 		`, models.ReservationNoticeStatusUnsent, claimedID, models.ReservationNoticeStatusProcessing).Error; resetErr != nil {
-			log.Printf("rollback %d failed: %v", claimedID, resetErr)
+			slog.Error("Failed to rollback reservation", "reservation_id", claimedID, "error", resetErr)
 		}
 		return
 	}
@@ -159,11 +159,11 @@ func (w *MessageWorker) handleReservationCreated(reservationID int64) {
 		SET notice_status = ?, updated_at = now()
 		WHERE id = ? AND notice_status = ?
 	`, models.ReservationNoticeStatusSent, claimedID, models.ReservationNoticeStatusProcessing).Error; err != nil {
-		log.Printf("finalize %d failed: %v", claimedID, err)
+		slog.Error("Failed to finalize reservation", "reservation_id", claimedID, "error", err)
 		return
 	}
 
-	log.Printf("Successfully sent LINE message and updated reservation %d notice_status to sent", claimedID)
+	slog.Info("Successfully sent LINE message and updated reservation", "reservation_id", claimedID)
 }
 
 // RemindPayment sends a payment reminder message to a user via LINE
@@ -252,10 +252,14 @@ func (h *MessageWorker) sendLineMessage(userID string, message string) error {
 
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
-		log.Printf("LINE API error - Status: %d, UserID: %s, Body: %s", resp.StatusCode, userID, string(body))
+		slog.Error("LINE API error",
+			"status", resp.StatusCode,
+			"user_id", userID,
+			"body", string(body),
+		)
 		return fmt.Errorf("LINE API returned non-200 status: %d, body: %s, access token: %s", resp.StatusCode, string(body), h.Config.Line.AccessToken)
 	}
 
-	log.Printf("Successfully sent LINE message to userID: %s", userID)
+	slog.Info("Successfully sent LINE message", "user_id", userID)
 	return nil
 }

@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 	"spaceReservation/internal/models"
 	"spaceReservation/internal/utils"
@@ -43,9 +42,7 @@ func (h *SlotsHandler) ListSlots(w http.ResponseWriter, r *http.Request) {
 		utils.RespondError(w, http.StatusBadRequest, "Invalid space ID", err)
 		return
 	}
-	log.Println("thisUserID", thisUserID)
-	log.Println("spaceIDInt", spaceIDInt)
-	log.Println("withDetails", withDetails)
+	// Debug logging removed - use request logging middleware for request details
 	if !utils.IsSpaceAdmin(h.DB, thisUserID, spaceIDInt) {
 		if withDetails {
 			utils.RespondError(w, http.StatusForbidden, "User is not an admin of the space", nil)

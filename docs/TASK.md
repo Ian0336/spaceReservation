@@ -126,8 +126,7 @@
 
 - [x] Backend: add a rate limit for the api endpoints
 
-- [ ] backend: log system settings
-
+- [x] backend: use slog for logging
 
 - [ ] Deployment
   - [ ] Dockerize backend and frontend
