@@ -256,18 +256,21 @@ export default function Home({ params }: { params: { spaceId: string } }) {
             {spaceInfo.description && (
               <p className="text-xs opacity-70">{spaceInfo.description}</p>
             )}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">
-              <span>時區：{spaceInfo.timezone}</span>
-              {spaceInfo.address && <span>地址：{spaceInfo.address}</span>}
-              {spaceInfo.capacity ? (
-                <span>容納人數：{spaceInfo.capacity} 人</span>
-              ) : null}
-              {spaceInfo.size && (
-                <span>空間大小：{spaceInfo.size}</span>
-              )}
-            </div>
+            {spaceInfo.size && (
+              <p className="text-sm font-medium">
+                空間大小：{spaceInfo.size}坪
+              </p>
+            )}
             {spaceInfo.equipment && (
-              <p className="text-xs opacity-70">設備：{spaceInfo.equipment}</p>
+              <p className="text-sm font-medium">設備：{spaceInfo.equipment}</p>
+            )}
+            {spaceInfo.address && (
+              <p className="text-sm font-medium">地址：{spaceInfo.address}</p>
+            )}
+            {spaceInfo.capacity && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">
+                <span>容納人數：{spaceInfo.capacity} 人</span>
+              </div>
             )}
           </div>
         )}

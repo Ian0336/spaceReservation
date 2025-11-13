@@ -38,7 +38,6 @@ export const LiffProvider = ({ children }: { children: React.ReactNode }) => {
     const setup = async () => {
       const lineToken = await initLiff();
       if (liff.isLoggedIn() && lineToken) {
-        setToken(lineToken);
         const p = await liff.getProfile();
         setProfile(p);
         setIsLoggedIn(true);

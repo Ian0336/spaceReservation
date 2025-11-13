@@ -20,7 +20,7 @@ export default function ReservationsPage() {
   const loadReservations = useCallback(async () => {
     setLoading(true);
     if (!userId) {
-      toast.error("User ID is required");
+      toast.error("需要提供使用者 ID");
       return;
     }
     try {
@@ -28,7 +28,7 @@ export default function ReservationsPage() {
       setReservations(data);
     } catch (err: unknown) {
       toast.error((err as Error).message || '載入預約失敗');
-      console.error('Failed to load reservations:', err);
+      console.error('載入預約失敗：', err);
     } finally {
       setLoading(false);
     }
@@ -51,8 +51,8 @@ export default function ReservationsPage() {
       });
       await loadReservations();
     } catch (err: unknown) {
-      toast.error(`取消失敗: ${(err as Error).message || 'Unknown error'}`);
-      console.error('Failed to cancel reservation:', err);
+      toast.error(`取消失敗: ${(err as Error).message || '未知錯誤'}`);
+      console.error('取消預約失敗：', err);
     }
   };
 
@@ -64,8 +64,8 @@ export default function ReservationsPage() {
       return formatDate(value);
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Unable to format date.";
-      console.warn(`Failed to format reservation date "${value}": ${message}`);
+        err instanceof Error ? err.message : "無法格式化日期。";
+      console.warn(`格式化預約日期 "${value}" 時發生錯誤：${message}`);
       return value;
     }
   };
@@ -87,8 +87,8 @@ export default function ReservationsPage() {
   return (
     <div className="flex flex-col bg-background text-foreground h-full">
       <header className="sticky top-0 z-10 backdrop-blur border-b border-border px-4 py-3 bg-background/90">
-        <h1 className="text-base font-semibold">My Reservations</h1>
-        <p className="text-sm opacity-70">Review your upcoming reservations</p>
+        <h1 className="text-base font-semibold">我的預約</h1>
+        <p className="text-sm opacity-70">查看您即將到來的預約</p>
       </header>
 
       <main className="flex-1 p-4 space-y-4">
@@ -107,31 +107,31 @@ export default function ReservationsPage() {
               </header>
               <p className="text-sm">{formatDateSafe(reservation.date_ymd.split("T")[0])}</p>
               <p className="text-sm">
-                <span className="font-medium">Hours:</span>{" "}
+                <span className="font-medium">預約時段：</span>{" "}
                 {summarizeHours(reservation.hours)}
               </p>
               <p className="text-sm">
-                <span className="font-medium">Total Price:</span>{" "}
+                <span className="font-medium">總金額：</span>{" "}
                 <span className="font-semibold">NT$ {reservation.total_price.toFixed(0)}</span>
               </p>
               <p className="text-sm">
-                <span className="font-medium">Payment:</span>{" "}
+                <span className="font-medium">付款狀態：</span>{" "}
                 <span className={
                   reservation.payment_status === 'completed' ? 'text-green-600 font-semibold' :
                   reservation.payment_status === 'pending' ? 'text-yellow-600 font-semibold' :
                   reservation.payment_status === 'failed' ? 'text-red-600 font-semibold' :
                   reservation.payment_status === 'refunded' ? 'text-blue-600 font-semibold' : ''
                 }>
-                  {reservation.payment_status === 'completed' && 'Paid'}
-                  {reservation.payment_status === 'pending' && 'Pending'}
-                  {reservation.payment_status === 'failed' && 'Failed'}
-                  {reservation.payment_status === 'refunded' && 'Refunded'}
-                  {reservation.payment_status === 'n/a' && 'N/A'}
+                  {reservation.payment_status === 'completed' && '已付款'}
+                  {reservation.payment_status === 'pending' && '待付款'}
+                  {reservation.payment_status === 'failed' && '付款失敗'}
+                  {reservation.payment_status === 'refunded' && '已退款'}
+                  {reservation.payment_status === 'n/a' && '不適用'}
                 </span>
               </p>
               {reservation.notes && (
                 <p className="text-sm">
-                  <span className="font-medium">Notes:</span> {reservation.notes}
+                  <span className="font-medium">備註：</span> {reservation.notes}
                 </p>
               )}
               <div className="flex gap-2 pt-2">
@@ -140,14 +140,14 @@ export default function ReservationsPage() {
                   onClick={() => handleCancelReservation(reservation)}
                   className="px-3 py-1.5 text-xs rounded border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
                   >
-                    Cancel Reservation
+                    取消預約
                   </button>
                 )}
               </div>
             </article>
           ))
         ) : (
-          <p className="text-sm opacity-60">You have no reservations yet.</p>
+          <p className="text-sm opacity-60">您目前沒有任何預約。</p>
         )}
       </main>
 

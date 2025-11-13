@@ -19,7 +19,7 @@ function formatStatus(status: TimeSlotWithDetails["status"] | undefined): string
   if (!status) return "未提供";
   if (status === "available") return null;
   if (status === "reserved") return "已預約";
-  if (status === "blocked") return "已封鎖";
+  if (status === "blocked") return "未開放";
   return null;
 }
 

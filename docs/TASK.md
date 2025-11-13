@@ -142,3 +142,15 @@
   - [ ] API documentation (Swagger/OpenAPI)
   - [ ] Deployment guide
 
+
+
+
+
+### Modify
+
+- [x] 客人可以不要看到不開的時段嗎 -> 改為未開放
+- [x] My Reservations page 把英文都換成中文
+- [x] 編輯個人資料時，編輯按鈕提示 "請先填寫個人資料"
+- [x] 編輯個人資料結束時會有可能看不到toast通知因為focus 在input上可能會移到下面 而toast通知在上面 所以看不到
+- [ ] 不用顯示時區並且順序是 由上到下 敘述（明顯一點） 空間大小 設備 地址
+改名字 -> DOYoga

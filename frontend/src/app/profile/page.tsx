@@ -53,6 +53,9 @@ export default function ProfilePage() {
       
       setUser(updatedUser);
       setIsEditing(false);
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       await refreshUser();
       toast.success('個人資料已更新');
     } catch (error) {
@@ -125,14 +128,14 @@ export default function ProfilePage() {
         {/* Profile Information */}
         <div className="bg-card rounded-lg border border-border p-6 space-y-4">
           {/* User ID */}
-          <div className="space-y-2">
+          {/* <div className="space-y-2">
             <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
               使用者 ID
             </label>
             <div className="text-sm bg-muted px-3 py-2 rounded border border-border">
               {user.id}
             </div>
-          </div>
+          </div> */}
 
           {/* Name */}
           <div className="space-y-2">
@@ -169,7 +172,7 @@ export default function ProfilePage() {
               />
             ) : (
               <div className="text-sm px-3 py-2 rounded border border-border">
-                {user.email || '必須填寫'}
+                {user.email || '點擊右上角「編輯」填寫'}
               </div>
             )}
           </div>
@@ -189,7 +192,7 @@ export default function ProfilePage() {
               />
             ) : (
               <div className="text-sm px-3 py-2 rounded border border-border">
-                {user.phone || '必須填寫'}
+                {user.phone || '點擊右上角「編輯」填寫'}
               </div>
             )}
           </div>

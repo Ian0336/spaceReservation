@@ -560,7 +560,7 @@ export default function AdminPage({ params }: { params: { spaceId: string } }) {
             <div>
               <h2 className="text-sm font-semibold">管理日期</h2>
               <p className="text-xs opacity-70">
-                新增可供預約的日期並設定封鎖時段。
+                新增可供預約的日期並設定未開放時段。
               </p>
             </div>
             <button

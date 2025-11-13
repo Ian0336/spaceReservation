@@ -79,25 +79,24 @@ export default function Home() {
                   {space.description && (
                     <p className="text-sm opacity-70">{space.description}</p>
                   )}
-                  {space.address && (
-                    <p className="text-sm opacity-70">{space.address}</p>
+                  {space.size && (
+                    <p className="text-sm font-medium">
+                      空間大小：{space.size} 坪
+                    </p>
                   )}
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-70">
-                    {space.capacity && (
-                      <span>容納人數：{space.capacity} 人</span>
-                    )}
-                    {space.size && (
-                      <span>空間大小：{space.size} 坪</span>
-                    )}
-                  </div>
                   {space.equipment && (
-                    <p className="text-sm opacity-70">
+                    <p className="text-sm font-medium">
                       設備：{space.equipment}
                     </p>
                   )}
-                  <p className="text-xs uppercase tracking-wide opacity-60">
-                    {space.timezone}
-                  </p>
+                  {space.address && (
+                    <p className="text-sm font-medium">{space.address}</p>
+                  )}
+                  {space.capacity && (
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-70">
+                      <span>容納人數：{space.capacity} 人</span>
+                    </div>
+                  )}
                 </div>
                 <div className="mt-4">
                   <LoadingButton
