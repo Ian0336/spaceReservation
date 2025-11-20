@@ -254,18 +254,18 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         {spaceInfo && (
           <div className="mt-2 space-y-1">
             {spaceInfo.description && (
-              <p className="text-xs opacity-70">{spaceInfo.description}</p>
+              <p className="text-sm font-medium">{spaceInfo.description}</p>
             )}
             {spaceInfo.size && (
-              <p className="text-sm font-medium">
+              <p className="text-xs opacity-70">
                 空間大小：{spaceInfo.size}坪
               </p>
             )}
             {spaceInfo.equipment && (
-              <p className="text-sm font-medium">設備：{spaceInfo.equipment}</p>
+              <p className="text-xs opacity-70">設備：{spaceInfo.equipment}</p>
             )}
             {spaceInfo.address && (
-              <p className="text-sm font-medium">地址：{spaceInfo.address}</p>
+              <p className="text-xs opacity-70">地址：{spaceInfo.address}</p>
             )}
             {spaceInfo.capacity && (
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">

@@ -8,7 +8,6 @@ import (
 	"spaceReservation/internal/config"
 	"spaceReservation/internal/db"
 	"spaceReservation/internal/handlers"
-	"spaceReservation/internal/logger"
 	"spaceReservation/internal/middleware"
 	"spaceReservation/internal/workers"
 
@@ -24,20 +23,6 @@ func main() {
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("Failed to load configuration: %v", err)
-	}
-
-	// Initialize logger
-	logCloser, err := logger.Init(
-		cfg.Logging.Level,
-		cfg.Logging.Format,
-		cfg.Logging.Output,
-		cfg.Logging.FilePath,
-	)
-	if err != nil {
-		log.Fatalf("Failed to initialize logger: %v", err)
-	}
-	if logCloser != nil {
-		defer logCloser.Close()
 	}
 
 	slog.Info("Logger initialized",

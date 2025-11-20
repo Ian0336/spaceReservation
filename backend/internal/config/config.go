@@ -43,6 +43,7 @@ type CORSConfig struct {
 type LineConfig struct {
 	AccessToken string
 	URL         string
+	BankInfo    string
 	BankAccount string
 }
 
@@ -125,7 +126,8 @@ func Load() (*Config, error) {
 		Line: LineConfig{
 			AccessToken: getEnv("LINE_CHANNEL_ACCESS_TOKEN", ""),
 			URL:         getEnv("LINE_CHANNEL_URL", ""),
-			BankAccount: getEnv("LINE_BANK_ACCOUNT", ""),
+			BankInfo:    getEnv("BANK_INFO", ""),
+			BankAccount: getEnv("BANK_ACCOUNT", ""),
 		},
 		RateLimit: RateLimitConfig{
 			Enabled:  rateLimitEnabled,

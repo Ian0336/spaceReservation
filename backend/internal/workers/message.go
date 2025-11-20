@@ -197,14 +197,34 @@ func (h *MessageWorker) RemindPayment(userID string, reservation models.Reservat
 		hourStrs = append(hourStrs, fmt.Sprintf("%02d:00", hr))
 	}
 	timeRange := strings.Join(hourStrs, "、")
+	// Handle pointer fields safely
+	address := ""
+	if space.Address != nil {
+		address = *space.Address
+	}
+
 	message := fmt.Sprintf(
-		"您好，您的預約尚未付款，請盡快付款。\n\n空間：%s\n日期：%s\n時段：%s\n總金額：NT$ %d",
-		space.Name, dateYMD, timeRange, totalPriceInt,
+		"親愛的您好 😊提醒您，您的預約尚未完成付款，邀請您在方便的時間盡快匯款唷～感謝您！\n\n"+
+			"-\n📍 預約資訊\n"+
+			"地址｜%s\n"+
+			"空間｜%s\n"+
+			"日期｜%s\n"+
+			"時段｜%s\n"+
+			"金額｜NT$ %d",
+		address, space.Name, dateYMD, timeRange, totalPriceInt,
 	)
 
 	// Add bank account info if configured
-	if h.Config.Line.BankAccount != "" {
-		message += fmt.Sprintf("\n\n請匯款到以下帳號：\n%s", h.Config.Line.BankAccount)
+	if h.Config.Line.BankAccount != "" && h.Config.Line.BankInfo != "" {
+		message += fmt.Sprintf(
+			"\n-\n🏦匯款資訊\n"+
+				"%s\n"+
+				"轉入帳號%s\n\n"+
+				"匯款後請回傳後五碼，我們就能幫您確認預約完成💛\n如有任何問題都歡迎訊息詢問！",
+			h.Config.Line.BankInfo, h.Config.Line.BankAccount,
+		)
+	} else {
+		message += "\n\n如有任何問題都歡迎訊息詢問！"
 	}
 
 	return h.sendLineMessage(userID, message)

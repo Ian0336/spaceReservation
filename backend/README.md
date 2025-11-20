@@ -223,8 +223,9 @@ air
 ### Build for production
 
 ```bash
-go build -o server main.go
-./server
+cd cmd/
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 \
+go build -o ./out/space -trimpath -ldflags "-s -w" .
 ```
 
 ### Run tests
