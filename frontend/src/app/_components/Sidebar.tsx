@@ -6,7 +6,6 @@ export type SidebarProps = {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
-  title?: string;
   children?: React.ReactNode;
 };
 
@@ -14,7 +13,6 @@ export default function Sidebar({
   open,
   onOpen,
   onClose,
-  title = "Sidebar",
   children,
 }: SidebarProps) {
   return (
@@ -41,10 +39,6 @@ export default function Sidebar({
           open ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
         }`}
       >
-        <div className="p-4 border-b border-border flex items-center justify-between">
-          <h2 className="text-sm font-semibold">{title}</h2>
-        </div>
-
         <div className="p-4 text-sm">{children}</div>
       </aside>
     </>
