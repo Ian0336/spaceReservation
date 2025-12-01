@@ -152,5 +152,19 @@
 - [x] My Reservations page 把英文都換成中文
 - [x] 編輯個人資料時，編輯按鈕提示 "請先填寫個人資料"
 - [x] 編輯個人資料結束時會有可能看不到toast通知因為focus 在input上可能會移到下面 而toast通知在上面 所以看不到
-- [ ] 不用顯示時區並且順序是 由上到下 敘述（明顯一點） 空間大小 設備 地址
+- [x] 不用顯示時區並且順序是 由上到下 敘述（明顯一點） 空間大小 設備 地址
 改名字 -> DOYoga
+
+- [x] space list 頁面 空間大小改成string 直接塞 16平 （可容納...)
+- [x] 管理員頁面未開放的時間 透明度調大一點
+- [x] 管理員頁面已預約的時間 改顏色 改成深棕色
+- [x] space is_active 要把關一下 像是make reservation或者是新增slots
+
+ - [x] user space 最下面全部改中文 
+
+- [x] 不要傳line message 改成直接在預約資訊那邊popup modal 給看資訊
+  - [x] 所以每個space 都要有一個 payment info 的string 放在space model 裡面
+  - [x] user reservation取消預約不要紅紅的 不明顯一點 放到右下角
+  - [x] user reservation正下方新增付款資訊（綠色的 點下去彈出popup modal 給看payment info
+  - [x] user 按下確認預約的時候 請前往user reservation page 彈出reservation info popup modal 給看資訊
+

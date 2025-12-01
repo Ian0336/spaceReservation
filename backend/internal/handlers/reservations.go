@@ -308,6 +308,21 @@ func (h *ReservationsHandler) CreateReservation(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// Check if space exists and is active
+	var space models.Space
+	if err := h.DB.First(&space, req.SpaceID).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			utils.RespondError(w, http.StatusNotFound, "Space not found", nil)
+			return
+		}
+		utils.RespondError(w, http.StatusInternalServerError, "Failed to verify space", err)
+		return
+	}
+	if !space.IsActive {
+		utils.RespondError(w, http.StatusBadRequest, "Cannot make reservation for inactive space", nil)
+		return
+	}
+
 	thisUserID, ok := GetUserID(r.Context())
 	if !ok {
 		utils.RespondError(w, http.StatusUnauthorized, "User ID not found in context", nil)

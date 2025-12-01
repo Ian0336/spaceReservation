@@ -187,14 +187,18 @@ func (h *SlotsHandler) CreateSlotsBatch(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	// Check if space exists
-	var spaceCount int64
-	if err := h.DB.Model(&models.Space{}).Where("id = ?", req.SpaceID).Count(&spaceCount).Error; err != nil {
+	// Check if space exists and is active
+	var space models.Space
+	if err := h.DB.First(&space, req.SpaceID).Error; err != nil {
+		if err == gorm.ErrRecordNotFound {
+			utils.RespondError(w, http.StatusBadRequest, "Space does not exist", nil)
+			return
+		}
 		utils.RespondError(w, http.StatusInternalServerError, "Failed to verify space", err)
 		return
 	}
-	if spaceCount == 0 {
-		utils.RespondError(w, http.StatusBadRequest, "Space does not exist", nil)
+	if !space.IsActive {
+		utils.RespondError(w, http.StatusBadRequest, "Cannot create slots for inactive space", nil)
 		return
 	}
 
@@ -414,7 +418,7 @@ func (h *SlotsHandler) BatchUpdateSlots(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Check if individual prices are provided
-	if req.Prices != nil && len(req.Prices) > 0 {
+	if len(req.Prices) > 0 {
 		// Validate that Prices array length matches SlotIDs length
 		if len(req.Prices) != len(req.SlotIDs) {
 			utils.RespondError(w, http.StatusBadRequest, "Prices array length must match slot_ids length", nil)

@@ -100,6 +100,9 @@ func (h *SpacesHandler) CreateSpace(w http.ResponseWriter, r *http.Request) {
 	if req.Equipment != "" {
 		space.Equipment = &req.Equipment
 	}
+	if req.PaymentInfo != "" {
+		space.PaymentInfo = &req.PaymentInfo
+	}
 	if req.Meta != "" {
 		space.Meta = req.Meta
 	} else {
@@ -165,6 +168,9 @@ func (h *SpacesHandler) UpdateSpace(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Equipment != nil {
 		updates["equipment"] = *req.Equipment
+	}
+	if req.PaymentInfo != nil {
+		updates["payment_info"] = *req.PaymentInfo
 	}
 	if req.Meta != nil {
 		updates["meta"] = *req.Meta

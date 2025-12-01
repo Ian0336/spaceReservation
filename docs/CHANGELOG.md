@@ -1,3 +1,65 @@
+## 2025-12-01
+
+### Payment Information System Implementation
+
+- **Backend Changes**
+  - Added `payment_info` field to Space model (type: text, optional)
+  - Updated Space CRUD endpoints to support payment_info:
+    - `CreateSpaceRequest`: Added `payment_info` field
+    - `UpdateSpaceRequest`: Added `payment_info` field
+  - Handlers now properly store and retrieve payment information
+
+- **Frontend Changes**
+  - **New Component: PaymentInfoModal**
+    - Displays comprehensive payment information for reservations
+    - Shows space name, reservation date, time slots, and total price
+    - Displays formatted payment instructions
+    - Clean modal UI with close button
+  
+  - **Reservations Page Redesign**
+    - Added green "付款資訊" (Payment Info) button for each reservation
+    - Moved cancel button to bottom right with subdued styling (less prominent)
+    - Cancel button now shows as "取消" with muted colors instead of bright red
+    - Fetches space details to display payment information
+    - Auto-loads payment modal after successful booking
+  
+  - **Booking Flow Improvement**
+    - After creating a reservation, user is redirected to /reservations page
+    - Payment modal automatically opens showing payment instructions
+    - Removed inline notes, letting users focus on payment information
+    - URL parameters track new reservations for modal trigger
+
+- **User Experience Improvements**
+  - Users no longer receive LINE messages for payment instructions
+  - Payment info is displayed directly in the app via modal
+  - Cleaner reservation cards with better button hierarchy
+  - Cancel action is less prominent to prevent accidental clicks
+  - Immediate payment guidance after booking completion
+
+### Backend Validation: Space Active Status Enforcement
+
+- **Space Active Status Checks**
+  - Added validation in slot creation endpoint (`POST /api/slots/batch`)
+    - Prevents creating slots for inactive spaces
+    - Returns 400 error with message "Cannot create slots for inactive space"
+  - Added validation in reservation creation endpoint (`POST /api/reservations`)
+    - Prevents making reservations for inactive spaces
+    - Returns 400 error with message "Cannot make reservation for inactive space"
+  - Ensures only active spaces can be used for booking operations
+
+### Admin Page UI Improvements
+
+- **Enhanced Time Slot Visibility**
+  - Increased transparency for blocked/unavailable time slots (opacity changed from 80% to 40%)
+  - Makes it easier to distinguish available slots from unavailable ones in admin view
+  
+- **Updated Color Scheme for Reserved Slots**
+  - Changed reserved time slots to dark brown color (`amber-900` with `amber-50` text)
+  - Updated paid time slots to green color (`green-700` with `green-50` text) for better distinction
+  - Improved visual hierarchy and clarity in admin slot grid
+
+---
+
 ## 2025-11-01
 
 ### Per-Hour Pricing with Array-Based API - Breaking Changes

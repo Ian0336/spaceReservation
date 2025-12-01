@@ -44,6 +44,7 @@ type Space struct {
 	Size        *string   `json:"size,omitempty"`
 	Description *string   `json:"description,omitempty"`
 	Equipment   *string   `json:"equipment,omitempty"`
+	PaymentInfo *string   `gorm:"type:text" json:"payment_info,omitempty"`
 	Meta        string    `gorm:"type:jsonb;default:'{}'" json:"meta,omitempty"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
@@ -178,6 +179,7 @@ type CreateSpaceRequest struct {
 	Size        string `json:"size,omitempty"`
 	Description string `json:"description,omitempty"`
 	Equipment   string `json:"equipment,omitempty"`
+	PaymentInfo string `json:"payment_info,omitempty"`
 	Meta        string `json:"meta,omitempty"`
 }
 
@@ -191,6 +193,7 @@ type UpdateSpaceRequest struct {
 	Size        *string `json:"size,omitempty"`
 	Description *string `json:"description,omitempty"`
 	Equipment   *string `json:"equipment,omitempty"`
+	PaymentInfo *string `json:"payment_info,omitempty"`
 	Meta        *string `json:"meta,omitempty"`
 }
 

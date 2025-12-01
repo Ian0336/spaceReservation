@@ -90,13 +90,13 @@ const palette: Record<TimeSlotStatus, string> = {
   available:
     "border-border bg-card text-foreground",
   reserved:
-    "border-accent bg-accent text-accent-foreground",
+    "border-amber-900 bg-amber-900 text-amber-50",
   paid:
-    "border-accent bg-accent text-accent-foreground border-green-700",
+    "border-green-700 bg-green-700 text-green-50",
   cancelled:
     "border-destructive bg-destructive text-destructive-foreground",
   blocked:
-    "border-popover bg-popover text-popover-foreground opacity-80",
+    "border-popover bg-popover text-popover-foreground opacity-40",
   
 };
 

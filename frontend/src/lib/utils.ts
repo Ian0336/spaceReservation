@@ -45,8 +45,10 @@ export function formatDate(
   value: string,
   options?: Intl.DateTimeFormatOptions
 ): string {
+  console.log(value)
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(Date.UTC(year, (month ?? 1) - 1, day));
+  console.log(date)
   return new Intl.DateTimeFormat("zh-TW", {
     timeZone: "Asia/Taipei",
     weekday: "short",

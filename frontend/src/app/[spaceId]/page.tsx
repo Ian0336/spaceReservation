@@ -211,17 +211,14 @@ export default function Home({ params }: { params: { spaceId: string } }) {
         user_id: userId,
         date_ymd: toISODate(selectedDate),
         hours: selectedHours,
-        notes: "Web reservation",
+        notes: "",
       });
 
-      // Success! Close modal, reload slots and clear selection
-      setShowConfirmModal(false);
-      await loadSlots(selectedDate);
-      setSelectedHours([]);
+      // Success! Redirect to reservations page with modal
       toast.success(`成功預約 ${selectedHours.length} 個時段！`);
+      router.push(`/reservations`);
     } catch (err: unknown) {
       toast.error((err as Error).message || 'Failed to create reservation');
-    } finally {
       setCreating(false);
     }
   };
@@ -258,7 +255,7 @@ export default function Home({ params }: { params: { spaceId: string } }) {
             )}
             {spaceInfo.size && (
               <p className="text-xs opacity-70">
-                空間大小：{spaceInfo.size}坪
+                空間大小：{spaceInfo.size}
               </p>
             )}
             {spaceInfo.equipment && (
@@ -296,11 +293,11 @@ export default function Home({ params }: { params: { spaceId: string } }) {
           <div className="text-sm">
             {selectedHours.length > 0 ? (
               <span>
-                Selected {selectedHours.length} hour{selectedHours.length > 1 ? "s" : ""}
+                已選擇 {selectedHours.length} 個時段
               </span>
             ) : (
               <span className="opacity-60">
-                {canInteractWithSlots ? "Select one or more hours" : (slotLoadError || "該日期尚未開放預約")}
+                {canInteractWithSlots ? "請選擇一個或多個時段" : (slotLoadError || "該日期尚未開放預約")}
               </span>
             )}
           </div>
@@ -310,14 +307,14 @@ export default function Home({ params }: { params: { spaceId: string } }) {
               onClick={clearSelection}
               disabled={selectedHours.length === 0 || creating || !isSpaceIdValid}
             >
-              Clear
+              清除
             </button>
             <button
               className="px-4 py-2 text-sm rounded bg-primary text-primary-foreground disabled:opacity-50"
               disabled={selectedHours.length === 0 || creating || !isSpaceIdValid || !canInteractWithSlots}
               onClick={handleReserve}
             >
-              {creating ? "Reserving..." : "Reserve"}
+              {creating ? "預約中..." : "預約"}
             </button>
           </div>
         </div>

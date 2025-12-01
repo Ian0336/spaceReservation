@@ -9,6 +9,7 @@ export interface Space {
   size?: string;
   description?: string;
   equipment?: string;
+  payment_info?: string;
   meta?: string;
   created_at: string;
   updated_at: string;

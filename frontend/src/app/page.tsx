@@ -56,7 +56,7 @@ export default function Home() {
       <header className="sticky top-0 z-10 backdrop-blur border-b border-border px-4 py-4 bg-background/90">
         <h1 className="text-lg font-semibold">Space Reservation</h1>
         <p className="text-sm opacity-70 mt-1">
-          選擇想預約的空間並查看可使用時段。
+          選擇適合的空間大小，並查看可使用時段。
         </p>
       </header>
 
@@ -81,7 +81,7 @@ export default function Home() {
                   )}
                   {space.size && (
                     <p className="text-sm opacity-70">
-                      空間大小：{space.size} 坪
+                      空間大小：{space.size}
                     </p>
                   )}
                   {space.equipment && (
@@ -90,7 +90,7 @@ export default function Home() {
                     </p>
                   )}
                   {space.address && (
-                    <p className="text-sm opacity-70">{space.address}</p>
+                    <p className="text-sm opacity-70">地址：{space.address}</p>
                   )}
                   {space.capacity && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-70">

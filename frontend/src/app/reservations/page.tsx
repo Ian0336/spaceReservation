@@ -2,19 +2,24 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-toastify";
-import { reservationsAPI } from "@/lib/api";
-import {ReservationSummary} from "@/lib/type";
+import { reservationsAPI, spacesAPI } from "@/lib/api";
+import {ReservationSummary, Space} from "@/lib/type";
 import { formatDate, summarizeHours } from "@/lib/utils";
 import Link from "next/link";
 import { useLiff } from "@/store/LiffContext";
 import LoadingOverlay from "../_components/Loading";
+import PaymentInfoModal from "../_components/PaymentInfoModal";
 
 // Default user ID for demo (in production, use authenticated user)
 
 export default function ReservationsPage() {
   const { loading: liffLoading, userId } = useLiff();
   const [reservations, setReservations] = useState<ReservationSummary[]>([]);
+  const [spaces, setSpaces] = useState<Map<number, Space>>(new Map());
   const [loading, setLoading] = useState(true);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [selectedSpace, setSelectedSpace] = useState<Space | null>(null);
+  const [selectedReservation, setSelectedReservation] = useState<ReservationSummary | null>(null);
 
 
   const loadReservations = useCallback(async () => {
@@ -26,6 +31,16 @@ export default function ReservationsPage() {
     try {
       const data = await reservationsAPI.list({ user_id: userId });
       setReservations(data);
+
+      // Load space details for payment info
+      const spaceIds = Array.from(new Set(data.map(r => r.space_id)));
+      const spacePromises = spaceIds.map(id => spacesAPI.get(id));
+      const spacesData = await Promise.all(spacePromises);
+      const spacesMap = new Map<number, Space>();
+      spacesData.forEach(space => {
+        spacesMap.set(space.id, space);
+      });
+      setSpaces(spacesMap);
     } catch (err: unknown) {
       toast.error((err as Error).message || '載入預約失敗');
       console.error('載入預約失敗：', err);
@@ -38,7 +53,6 @@ export default function ReservationsPage() {
       loadReservations();
     }
   }, [liffLoading, loadReservations, userId]);
-  
 
   
 
@@ -50,9 +64,19 @@ export default function ReservationsPage() {
         space_id: reservation.space_id,
       });
       await loadReservations();
+      toast.success("預約已取消");
     } catch (err: unknown) {
       toast.error(`取消失敗: ${(err as Error).message || '未知錯誤'}`);
       console.error('取消預約失敗：', err);
+    }
+  };
+
+  const handleShowPaymentInfo = (reservation: ReservationSummary) => {
+    const space = spaces.get(reservation.space_id);
+    if (space) {
+      setSelectedSpace(space);
+      setSelectedReservation(reservation);
+      setPaymentModalOpen(true);
     }
   };
 
@@ -70,7 +94,7 @@ export default function ReservationsPage() {
     }
   };
   // 顯示取消按鈕：僅當預約未付款且今天或未來日期（未過期）時
-  const showCancelButton = (reservation: ReservationSummary) => {
+  const showButton = (reservation: ReservationSummary) => {
     // unpaid: payment_status is 'pending'
     // not expired: date_ymd (yyy-mm-dd) >= today
     if (reservation.payment_status !== 'pending') return false;
@@ -134,16 +158,26 @@ export default function ReservationsPage() {
                   <span className="font-medium">備註：</span> {reservation.notes}
                 </p>
               )}
-              <div className="flex gap-2 pt-2">
-                {showCancelButton(reservation) && (
+              
+               {showButton(reservation) && (
+                   <div className="flex justify-between items-center gap-2 pt-2">
+                  {/* Payment Info Button - Left/Center */}
                   <button
-                  onClick={() => handleCancelReservation(reservation)}
-                  className="px-3 py-1.5 text-xs rounded border border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                    onClick={() => handleShowPaymentInfo(reservation)}
+                    className="px-4 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700 transition-colors font-medium"
                   >
-                    取消預約
+                    付款資訊
                   </button>
-                )}
-              </div>
+                
+                {/* Cancel Button - Right, less prominent */}
+                <button
+                    onClick={() => handleCancelReservation(reservation)}
+                    className="px-3 py-1.5 text-xs rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                  >
+                    取消
+                  </button>
+                </div>
+              )}
             </article>
           ))
         ) : (
@@ -151,7 +185,18 @@ export default function ReservationsPage() {
         )}
       </main>
 
-
+      {/* Payment Info Modal */}
+      {selectedSpace && selectedReservation && (
+        <PaymentInfoModal
+          open={paymentModalOpen}
+          onClose={() => setPaymentModalOpen(false)}
+          paymentInfo={selectedSpace.payment_info || ""}
+          spaceName={selectedSpace.name}
+          date={selectedReservation.date_ymd}
+          hours={selectedReservation.hours}
+          totalPrice={selectedReservation.total_price}
+        />
+      )}
     </div>
   );
 }
